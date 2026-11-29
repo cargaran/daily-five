@@ -1,4 +1,4 @@
-// cargaran-daily-five-v6 — minimal app-shell service worker (cache-first).
+// cargaran-daily-five-v7 — minimal app-shell service worker (cache-first).
 // v2: mobile keyboard layout fix (daily-five-mobile-keyboard-fix-v1) — cache bump so phones drop the old shell.
 // v3: input fixes (daily-five-input-fix-v2) — buffered keys during tile flip + tappable active-row tiles.
 // v4: first-time teaching (daily-five-teaching-v3) — auto-shown How to play, one-time coach note —
@@ -13,7 +13,7 @@
 //     rows had no locks, so their letters come back as editable boxes instead of a dead row.
 // v6 also: per-row helper letters (daily-five-helper-rows-v6) — every row shows a helper
 //     letter in its own spot, rotating from the given letter's position.
-const CACHE = 'cargaran-daily-five-v6';
+const CACHE = 'cargaran-daily-five-v7';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-512-maskable.png'];
 
 self.addEventListener('install', (event) => {
