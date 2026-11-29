@@ -82,6 +82,8 @@
   .cluebar svg{width:18px;height:18px;flex-shrink:0;margin-top:1px;color:var(--accent)}
   .cluebar p{margin:0;font-size:13.5px;line-height:1.45;color:var(--ink)}
   .cluebar p span{color:var(--ink2)}
+  /* daily-five-clues-v3: the clue label stays bold and dark so the sentence reads as the puzzle's clue. */
+  .cluebar p span.clue-label{color:var(--ink);font-weight:800}
 
   /* Board */
   .board-wrap{display:flex;justify-content:center;padding:18px 0 6px}
@@ -167,6 +169,16 @@
        nextbar/footer; this bottom padding lets the page end scroll fully clear of it. */
     .foot{padding-bottom:12px}
   }
+
+  /* daily-five-input-fix-v2: tiles in the active row are tappable (tap one to
+     retype from that box), so they get a pointer cursor as a hint. */
+  .tile.tappable{cursor:pointer}
+
+  /* daily-five-teaching-v3 / daily-five-given-letter-v3 / daily-five-clues-v3:
+     first-time teaching (auto-shown help + one-time coach note), the given
+     starting letter, and the plain-clue rewrite are JS and text changes —
+     the given letter reuses the existing .hinted tile styling, and the only
+     new CSS in the set is the bold .clue-label rule by the clue bar above. */
 
   /* Footer / next */
   .nextbar{margin-top:18px;border-top:1px solid var(--line);padding-top:16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
@@ -261,7 +273,7 @@
     </button>
     <button class="btn" id="practiceBtn">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
-      Practice puzzle
+      <span id="practiceBtnLabel">Practice puzzle</span>
     </button>
     <button class="btn primary" id="shareBtn" style="display:none">Share result</button>
   </div>
@@ -292,7 +304,8 @@
       <div><span class="sw" style="background:var(--present)">B</span> Amber — right letter, wrong spot. Move it.</div>
       <div><span class="sw" style="background:var(--absent)">C</span> Grey — letter isn't in today's word.</div>
     </div>
-    <p style="font-size:13.5px;line-height:1.6;color:var(--ink2);margin:14px 0 0">Letters can repeat — if a word has two of the same letter, you'll need both. Use the keyboard colours to narrow it down, and don't burn guesses on letters already greyed out.<br><br><b style="color:var(--ink)">Hint:</b> reveals one letter in its correct spot (marked with a dot). First hint of the day is free.<br><b style="color:var(--ink)">Second chance:</b> run out of guesses and you'll be offered one extra row to save the streak.</p>
+    <p style="font-size:13.5px;line-height:1.6;color:var(--ink2);margin:14px 0 0"><b style="color:var(--ink)">The board:</b> the hidden word fills one row, one letter per box, and each row you complete is one guess at that word. The columns are just the letter positions — 1st letter, 2nd letter, and so on — and the colours judge each box on its own. The <b style="color:var(--ink)">Clue</b> line is the hidden word's meaning: think of words that fit the meaning, then test one in a row.</p>
+    <p style="font-size:13.5px;line-height:1.6;color:var(--ink2);margin:14px 0 0">Letters can repeat — if a word has two of the same letter, you'll need both. The keyboard colours match the tiles — use them to plan your next guess, and don't burn guesses on letters already greyed out.<br><br>Every puzzle starts with one letter already showing in its right spot — build from there.<br><br>Finished the daily? Keep going — practice is unlimited. The first practice puzzle is free; each extra puzzle after that starts with a short video.<br><br><b style="color:var(--ink)">Hint:</b> reveals one letter in its correct spot (marked with a dot). First hint of the day is free.<br><b style="color:var(--ink)">Second chance:</b> run out of guesses and you'll be offered one extra row to save the streak.</p>
     <div class="sheet-actions"><button class="btn primary" data-close="helpModal">Got it — play</button></div>
   </div>
 </div>
@@ -332,7 +345,7 @@
 (function(){
   "use strict";
   // ---------- Word data ----------
-  var ANSWERS = ["ABOUT","ABOVE","ACTOR","ACUTE","ADMIT","ADOPT","ADORE","AFTER","AGAIN","AGENT","AGREE","AHEAD","ALARM","ALBUM","ALERT","ALIKE","ALIVE","ALLOW","ALONE","ALONG","ALPHA","ALTER","AMBER","ANGEL","ANGER","ANGLE","ANKLE","APART","APPLE","APPLY","APRON","ARENA","ARGUE","ARISE","ARMOR","AROMA","ARROW","ASIDE","ASSET","ATLAS","AUDIO","AUDIT","AVOID","AWAKE","AWARD","AWARE","BACON","BADGE","BAGEL","BAKER","BANJO","BARGE","BASIC","BASIL","BASIN","BATCH","BEACH","BEARD","BEAST","BEEFY","BEGIN","BEING","BELLY","BELOW","BENCH","BERRY","BIRTH","BISON","BLACK","BLADE","BLAME","BLAND","BLANK","BLAST","BLAZE","BLEAK","BLEED","BLEND","BLESS","BLIMP","BLIND","BLINK","BLISS","BLITZ","BLOAT","BLOCK","BLOND","BLOOD","BLOOM","BLOWN","BLUES","BLUFF","BLUNT","BLURT","BLUSH","BOARD","BOAST","BONUS","BOOST","BOOTH","BOOTS","BORNE","BOSSY","BOUND","BOXER","BRACE","BRAIN","BRAKE","BRAND","BRASS","BRAVE","BREAD","BREAK","BREED","BRICK","BRIDE","BRIEF","BRING","BRINK","BRISK","BROAD","BROKE","BROOD","BROOK","BROOM","BROWN","BRUSH","BUDDY","BUILD","BUILT","BULKY","BULLY","BUNCH","BUNNY","BURLY","BURNS","BURST","BUSHY","BUYER","CABIN","CABLE","CACHE","CADET","CAGEY","CAIRN","CAMEL","CAMEO","CANAL","CANDY","CANOE","CANON","CAPER","CARAT","CARDS","CARED","CARGO","CAROL","CARRY","CARVE","CASES","CATCH","CATER","CATTY","CAUSE","CAVES","CEASE","CEDAR","CELEB","CELLO","CENSE","CENTS","CHAIN","CHAIR","CHALK","CHAMP","CHANT","CHAOS","CHARD","CHARM","CHART","CHASE","CHASM","CHATS","CHEAP","CHEAT","CHECK","CHEEK","CHEER","CHEFS","CHESS","CHEST","CHEWY","CHICK","CHIDE","CHIEF","CHILD","CHILI","CHILL","CHIME","CHINA","CHIPS","CHOIR","CHOKE","CHOMP","CHOPS","CHORD","CHORE","CHUCK","CHUNK","CHURN","CHUTE","CIDER","CIGAR","CINCH","CIRCA","CITED","CITES","CITY","CIVET","CIVIC","CIVIL","CLAIM","CLAMP","CLANG","CLANK","CLAPS","CLASH","CLASP","CLASS","CLEAN","CLEAR","CLEAT","CLEFT","CLERK","CLICK","CLIFF","CLIMB","CLIME","CLINE","CLING","CLINK","CLIPS","CLOAK","CLOCK","CLOGS","CLONE","CLONK","CLOSE","CLOTH","CLOTS","CLOUD","CLOUT","CLOVE","CLOWN","CLUBS","CLUCK","CLUED","CLUES","CLUMP","CLUNG","CLUNK"];
+  var ANSWERS = ["ABOUT","ABOVE","ACTOR","ACUTE","ADMIT","ADOPT","ADORE","AFTER","AGAIN","AGENT","AGREE","AHEAD","ALARM","ALBUM","ALERT","ALIKE","ALIVE","ALLOW","ALONE","ALONG","ALPHA","ALTER","AMBER","ANGEL","ANGER","ANGLE","ANKLE","APART","APPLE","APPLY","APRON","ARENA","ARGUE","ARISE","ARMOR","AROMA","ARROW","ASIDE","ASSET","ATLAS","AUDIO","AUDIT","AVOID","AWAKE","AWARD","AWARE","BACON","BADGE","BAGEL","BAKER","BANJO","BARGE","BASIC","BASIL","BASIN","BATCH","BEACH","BEARD","BEAST","BEEFY","BEGIN","BEING","BELLY","BELOW","BENCH","BERRY","BIRTH","BISON","BLACK","BLADE","BLAME","BLAND","BLANK","BLAST","BLAZE","BLEAK","BLEED","BLEND","BLESS","BLIMP","BLIND","BLINK","BLISS","BLITZ","BLOAT","BLOCK","BLOND","BLOOD","BLOOM","BLOWN","BLUES","BLUFF","BLUNT","BLURT","BLUSH","BOARD","BOAST","BONUS","BOOST","BOOTH","BOOTS","BORNE","BOSSY","BOUND","BOXER","BRACE","BRAIN","BRAKE","BRAND","BRASS","BRAVE","BREAD","BREAK","BREED","BRICK","BRIDE","BRIEF","BRING","BRINK","BRISK","BROAD","BROKE","BROOD","BROOK","BROOM","BROWN","BRUSH","BUDDY","BUILD","BUILT","BULKY","BULLY","BUNCH","BUNNY","BURLY","BURNS","BURST","BUSHY","BUYER","CABIN","CABLE","CACHE","CADET","CAGEY","CAIRN","CAMEL","CAMEO","CANAL","CANDY","CANOE","CANON","CAPER","CARAT","CARDS","CARED","CARGO","CAROL","CARRY","CARVE","CASES","CATCH","CATER","CATTY","CAUSE","CAVES","CEASE","CEDAR","CELEB","CELLO","CENSE","CENTS","CHAIN","CHAIR","CHALK","CHAMP","CHANT","CHAOS","CHARD","CHARM","CHART","CHASE","CHASM","CHATS","CHEAP","CHEAT","CHECK","CHEEK","CHEER","CHEFS","CHESS","CHEST","CHEWY","CHICK","CHIDE","CHIEF","CHILD","CHILI","CHILL","CHIME","CHINA","CHIPS","CHOIR","CHOKE","CHOMP","CHOPS","CHORD","CHORE","CHUCK","CHUNK","CHURN","CHUTE","CIDER","CIGAR","CINCH","CIRCA","CITED","CITES","COMET","CIVET","CIVIC","CIVIL","CLAIM","CLAMP","CLANG","CLANK","CLAPS","CLASH","CLASP","CLASS","CLEAN","CLEAR","CLEAT","CLEFT","CLERK","CLICK","CLIFF","CLIMB","CLIME","CLINE","CLING","CLINK","CLIPS","CLOAK","CLOCK","CLOGS","CLONE","CLONK","CLOSE","CLOTH","CLOTS","CLOUD","CLOUT","CLOVE","CLOWN","CLUBS","CLUCK","CLUED","CLUES","CLUMP","CLUNG","CLUNK"];
 
   var EXTRA_GUESSES = ["CRANE","SLATE","TRACE","ADIEU","IRATE","STARE","TEARS","RATES","LEAST","STEAL","TALES","SLANT","PLANT","GRANT","PLANE","CRATE","ORATE","ROATE","SOARE","AERIE","EERIE","OUIJA","ABIDE","ABODE","ABORT","ABUSE","ABYSS","ACORN","ACRID","ACTED","ADAGE","ADAPT","ADDED","ADDER","ADDLE","ADEPT","ADOBE","ADORN","ADULT","AEGIS","AFFIX","AFIRE","AFOOT","AGENT","DAILY","WORDY","GUESS","TRIES","TILES","COLOR","GREEN","GREYS","HOUSE","MOUSE","HORSE","WATER","EARTH","HEART","LIGHT","NIGHT","RIGHT","MIGHT","SIGHT","TIGHT","FIGHT","EIGHT","WORLD","WOULD","COULD","OTHER","THEIR","THERE","THESE","THOSE","WHERE","WHICH","WHILE","WHITE","WHOLE","WHOSE","WOMAN","WOMEN","YOUNG","ELDER","ELITE","RAISE","LEARN","FIVER","FIVES","WORDS","GAMES","PLAYS","STORY","GLORY","HAPPY","LUCKY","MERRY","JOLLY","WITTY","ZESTY","VIVID","CIVIL","LEVEL","RADAR","KAYAK","MADAM","REFER","ROTOR","TENET","SOLOS","STATS","PUPIL","CIVIC","DEEDS","SEEDS","PEEPS","TOOTS","BOOBS","ERROR","RARER","PIPER","RIPER","SUPER","UPPER","OFFER","EFFER","INNER","OTTER","UTTER","ATLAS","ATOLL","OASIS","EASEL","EATEN","EATER","EBONY","ECLAT","EDEMA","EDGES","EDICT","EERIE","EGRET","EIDER","EIGHT","EJECT","EKING","ELATE","ELBOW","ELDER","ELECT","ELEGY","ELFIN","ELIDE","ELITE","ELOPE","ELUDE","ELUTE","ELVEN","ELVES","EMAIL","EMBED","EMBER","EMCEE","EMEND","EMERY","EMITS","EMMER","EMMET","EMOJI","EMOTE","EMPTY","ENACT","ENATE","ENDED","ENDER","ENDOW","ENDUE","ENEMA","ENEMY","ENJOY","ENNUI","ENOCH","ENOKI","ENOLA","ENORM","ENROL","ENSKY","ENSUE","ENTEL"];
   var VALID = {};
@@ -341,9 +354,12 @@
   // Also accept any answer-adjacent common openers
   ["RAISE","ARISE","STARE","CRANE","SLATE","TRACE","ADIEU","AUDIO","ROATE","SOARE","IRATE","ORATE","LEARN","HEART","EARTH","WATER","HOUSE","MOUSE","LIGHT","NIGHT","ABOUT","OTHER","THEIR","THERE","THESE","WHERE","WHICH","WHILE","WHITE","WHOLE","WORLD","WOULD","COULD","YOUNG","WOMAN","MANLY","WOMAN","DAILY","FIVER","FIVES","WORDS","GAMES","PLAYS","PLAYA","PLAYED","PLAYER","PLAYS"].forEach(function(w){ VALID[w]=1; });
 
-  // Clues for first 140 answers (generic helpful clues by word, fallback generic)
+  // Plain definition clues for every answer (daily-five-clues-v3): short, concrete, no wordplay.
+  // clueFor's generic fallback is only a safety net — every ANSWERS word has a real clue above it.
   var CLUES = {
-    ABOUT:"Roughly — or concerning a topic.", ABOVE:"Higher than something else.", ACTOR:"Performs on stage or screen.", ACUTE:"Sharp — an angle under 90°, or a keen mind.", ADMIT:"Confess, or let someone in.", ADOPT:"Take in as your own.", ADORE:"Love deeply and openly.", AFTER:"Later than; following.", AGAIN:"One more time.", AGENT:"A spy, a rep, or a cause of change.", AGREE:"See eye to eye.", AHEAD:"In front, or in the lead.", ALARM:"It wakes you up — or warns you.", ALBUM:"Photos live here; so do records.", ALERT:"Wide awake and watching.", ALIKE:"Very similar.", ALIVE:"Breathing and kicking.", ALLOW:"Give permission.", ALONE:"By yourself.", ALONG:"Moving forward on a path.", ALPHA:"First letter of the Greek alphabet; the leader.", ALTER:"Change it a little.", AMBER:"Golden fossil resin; also a warning colour.", ANGEL:"Heavenly messenger with wings.", ANGER:"The feeling when you're mad.", ANGLE:"Where two lines meet; a point of view.", ANKLE:"Joint above the foot.", APART:"Separated; not together.", APPLE:"Fruit that keeps the doctor away, supposedly.", APPLY:"Put it on, or ask for the job.", APRON:"Kitchens and workshops wear it.", ARENA:"Where the crowd watches the contest.", ARGUE:"Make your case, heatedly.", ARISE:"Get up; come into being.", ARMOR:"Knights wore it into battle.", AROMA:"A pleasant smell in the air.", ARROW:"Shot from a bow; points the way.", ASIDE:"To one side; a whisper to the audience.", ASSET:"Something valuable you own.", ATLAS:"Book of maps, or the Titan who holds the sky.", AUDIO:"Sound, as opposed to video.", AUDIT:"An official check of the books.", AVOID:"Stay away from it.", AWAKE:"Not asleep anymore.", AWARD:"A prize for doing well.", AWARE:"You know it's happening.", BACON:"Breakfast strips, sizzling.", BADGE:"Worn to show rank or belonging.", BAGEL:"A ring-shaped roll, best toasted.", BAKER:"Makes bread for a living.", BANJO:"Five strings, twangy sound.", BARGE:"A flat boat; or to push in rudely.", BASIC:"Simple, fundamental, no frills.", BASIL:"Herb that makes pesto green.", BASIN:"A wide bowl; a river's drainage area.", BATCH:"A group made all at once.", BEACH:"Sand meets the sea here.", BEARD:"Facial hair on the chin and cheeks.", BEAST:"A wild animal; a brute.", BEEFY:"Muscular, or tasting like beef.", BEGIN:"Start.", BEING:"A living creature; existing.", BELLY:"Your stomach, informally.", BELOW:"Underneath.", BENCH:"Sit on it in the park; judges sit on one too.", BERRY:"Small juicy fruit — straw, blue, or rasp.", BIRTH:"The day you arrive.", BISON:"Large plains animal, once nearly extinct.", BLACK:"Darkest colour; absence of light.", BLADE:"The sharp part of a knife or sword.", BLAME:"Point the finger.", BLAND:"Dull tasting; no spice.", BLANK:"Empty; nothing written there yet.", BLAST:"An explosion; also a great time.", BLAZE:"A fierce fire; to trail it is to pioneer.", BLEAK:"Cold, bare, and cheerless.", BLEED:"Lose blood.", BLEND:"Mix smoothly together.", BLESS:"Give a blessing; sneeze response starter.", BLIMP:"A soft airship.", BLIND:"Unable to see; also a window covering.", BLINK:"Shut and open your eyes, fast.", BLISS:"Perfect happiness.", BLITZ:"A sudden intensive attack; a football rush.", BLOAT:"Swell up uncomfortably.", BLOCK:"A chunk; to stop the way.", BLOND:"Light hair colour.", BLOOD:"It runs in your veins.", BLOOM:"A flower opens; to flourish.", BLOWN:"Carried by the wind; past tense of blow.", BLUES:"Sad music; a colour's moody plural.", BLUFF:"Pretend you have the cards; a steep cliff.", BLUNT:"Not sharp; speaks plainly.", BLURT:"Say it suddenly, without thinking.", BLUSH:"Cheeks go pink.", BOARD:"Get on the plane; a plank of wood.", BOAST:"Brag.", BONUS:"Extra, on top of what you expected.", BOOKS:"You read them; the accounts, in business.", BOOST:"A lift, in speed or spirits.", BOOTH:"A small enclosed stall at a fair.", BOOTS:"Footwear that covers the ankle.", BOOZE:"Alcohol, slangily.", BORNE:"Carried, as in air-___."
+    ABOUT:"Approximately; on the subject of something.", ABOVE:"Higher than something else.", ACTOR:"A person who performs on stage or screen.", ACUTE:"Sharp or severe; an angle smaller than 90 degrees.", ADMIT:"To confess something, or to let someone in.", ADOPT:"To take a child into your family legally; to start using an idea.", ADORE:"To love someone or something deeply.", AFTER:"Later than; following in time.", AGAIN:"One more time.", AGENT:"A person who acts for someone else, like a spy or a sales rep.", AGREE:"To have the same opinion as someone else.", AHEAD:"In front, or further along than others.", ALARM:"A loud warning sound; a device that wakes you up.", ALBUM:"A book for holding photos; a collection of songs released together.", ALERT:"Awake, watching, and ready to act.", ALIKE:"Very similar to each other.", ALIVE:"Living; not dead.", ALLOW:"To give permission for something.", ALONE:"By yourself, with nobody else there.", ALONG:"Moving forward on a path or line.", ALPHA:"The first letter in the Greek writing system.", ALTER:"To change something a little.", AMBER:"A golden-brown fossil resin; also a warning colour.", ANGEL:"A heavenly messenger with wings, in stories and religion.", ANGER:"The strong feeling you have when you are mad.", ANGLE:"The space where two lines meet; a point of view.", ANKLE:"The joint between the foot and the leg.", APART:"Separated; not together.", APPLE:"A round fruit that grows on trees, often red or green.", APPLY:"To put something on a surface; to ask formally for a job.", APRON:"Clothing worn over the front to keep clothes clean while cooking.", ARENA:"A large building or space where sports and shows are watched.", ARGUE:"To disagree with words, often heatedly.", ARISE:"To get up, or to come into being.", ARMOR:"Protective covering worn in battle.", AROMA:"A pleasant smell.", ARROW:"A thin weapon shot from a bow; also a pointer sign.", ASIDE:"To one side; apart from the main topic.", ASSET:"Something valuable that a person or company owns.", ATLAS:"A book of maps.", AUDIO:"Sound, especially recorded or broadcast sound.", AUDIT:"An official, careful check of accounts or records.", AVOID:"To stay away from something or someone.", AWAKE:"No longer asleep.", AWARD:"A prize given for an achievement.", AWARE:"Knowing that something exists or is happening.",
+    BACON:"Salted, smoked strips of pork, often eaten at breakfast.", BADGE:"A small sign worn to show rank, membership, or a job.", BAGEL:"A ring-shaped bread roll.", BAKER:"A person who makes bread and cakes for a living.", BANJO:"A stringed instrument with a round body, used in folk music.", BARGE:"A large flat boat for carrying goods; to push in rudely.", BASIC:"Simple and fundamental; the starting level.", BASIL:"A green herb used in cooking, common in pesto.", BASIN:"A wide, shallow bowl; land drained by a river.", BATCH:"A group of items made or handled at one time.", BEACH:"The sandy or pebbly shore of the sea or a lake.", BEARD:"Hair that grows on a man's chin and cheeks.", BEAST:"A wild animal, especially a large one.", BEEFY:"Muscular and strong; tasting like beef.", BEGIN:"To start.", BEING:"A living creature; the state of existing.", BELLY:"The stomach area; the front of the body below the chest.", BELOW:"Underneath; in a lower position.", BENCH:"A long seat for several people, often in a park.", BERRY:"A small, juicy fruit.", BIRTH:"The moment a baby is born; the start of life.", BISON:"A large, shaggy wild ox of North America.", BLACK:"The darkest colour; the absence of light.", BLADE:"The flat, sharp cutting part of a knife or sword.", BLAME:"To say someone is responsible for something bad.", BLAND:"Dull in taste; without much flavour.", BLANK:"Empty, with nothing written or marked on it.", BLAST:"A sudden explosion; a strong gust of air.", BLAZE:"A large, fierce fire.", BLEAK:"Cold, bare, and cheerless.", BLEED:"To lose blood from a cut or injury.", BLEND:"To mix things together smoothly.", BLESS:"To ask for divine favour for someone; said with 'you' after a sneeze.", BLIMP:"A soft airship shaped like a fat cigar.", BLIND:"Unable to see; a covering for a window.", BLINK:"To shut and open your eyes very quickly.", BLISS:"Complete, perfect happiness.", BLITZ:"A sudden, intense attack or campaign.", BLOAT:"To swell up uncomfortably with gas or fluid.", BLOCK:"A solid chunk of wood or stone; to stop something's way.", BLOND:"Having light yellow hair.", BLOOD:"The red liquid that flows through the body.", BLOOM:"A flower; to open into flower.", BLOWN:"Carried along by the wind.", BLUES:"Sad, slow music that came from the American South.", BLUFF:"To pretend you are stronger than you are; a steep cliff.", BLUNT:"Not sharp; saying exactly what you think.", BLURT:"To say something suddenly without thinking.", BLUSH:"To turn pink in the face from embarrassment.", BOARD:"A flat piece of wood; to get onto a plane or ship.", BOAST:"To brag about what you have or have done.", BONUS:"Something extra, given on top of what was expected.", BOOST:"To lift or increase something, like speed or spirits.", BOOTH:"A small enclosed stall at a fair or market.", BOOTS:"Footwear that covers the ankle.", BORNE:"Carried, as a load or a burden.", BOSSY:"Always telling other people what to do.", BOUND:"Going toward a place; or tied and held fast.", BOXER:"A person who fights with gloved fists as a sport; a breed of dog.", BRACE:"A support that holds something steady or in place.", BRAIN:"The organ inside the skull used for thinking.", BRAKE:"The part of a vehicle that slows or stops it.", BRAND:"A maker's name or logo on a product.", BRASS:"A yellow metal made from copper and zinc.", BRAVE:"Not afraid; willing to face danger.", BREAD:"A baked food made from flour, eaten in slices.", BREAK:"To snap or split apart; a short pause or rest.", BREED:"A type of animal; to raise animals so they produce young.", BRICK:"A hard block of baked clay used for building walls.", BRIDE:"A woman on her wedding day.", BRIEF:"Short in time; a short summary.", BRING:"To carry something toward you or to a place.", BRINK:"The very edge of something, like a cliff or a big change.", BRISK:"Quick and energetic; chilly and fresh, for weather.", BROAD:"Wide; covering a large range.", BROKE:"Smashed into pieces; or having no money left.", BROOD:"A family of young birds; to worry over something for a long time.", BROOK:"A small stream of water.", BROOM:"A long-handled tool with bristles for sweeping.", BROWN:"The colour of wood, earth, or chocolate.", BRUSH:"A tool with bristles, for cleaning, painting, or hair.", BUDDY:"A close friend.", BUILD:"To make or put together something.", BUILT:"Made or constructed; past form of build.", BULKY:"Big and awkward to carry.", BULLY:"A person who repeatedly hurts or scares weaker people.", BUNCH:"A group of things tied or growing together.", BUNNY:"A rabbit, in children's words.", BURLY:"Big, strong, and heavily built.", BURNS:"Injuries caused by fire or heat.", BURST:"To suddenly break open or explode.", BUSHY:"Thick and full, like an untamed hedge or tail.", BUYER:"A person who purchases something.",
+    CABIN:"A small wooden house in the woods; a room on a ship or plane.", CABLE:"A thick wire or rope; wires that carry signals.", CACHE:"A hidden store of supplies or computer data.", CADET:"A young person training to be an officer.", CAGEY:"Careful about what you say; secretive.", CAIRN:"A pile of stones used as a trail marker.", CAMEL:"A desert animal with one or two humps on its back.", CAMEO:"A small carved portrait; a brief appearance by a famous actor in a film.", CANAL:"A man-made waterway for boats or irrigation.", CANDY:"Sweet food made mostly of sugar, like lollipops.", CANOE:"A light, narrow boat moved with paddles.", CANON:"A general rule or principle; an accepted list of works.", CAPER:"A playful leap; a pickled bud used to flavour food.", CARAT:"A unit of weight for gemstones.", CARDS:"Stiff paper pieces used to play games like poker.", CARED:"Felt concern or affection for someone.", CARGO:"Goods carried by a ship, plane, or truck.", CAROL:"A joyful song sung at Christmas.", CARRY:"To hold something and take it somewhere.", CARVE:"To cut shapes out of wood, stone, or meat.", CASES:"Examples of something; boxes for carrying things.", CATCH:"To grab something moving through the air.", CATER:"To provide food and drink for an event.", CATTY:"Slyly mean or spiteful in remarks.", CAUSE:"The reason something happens; to make something happen.", CAVES:"Natural hollow spaces inside a hill or cliff.", CEASE:"To stop doing something; to come to an end.", CEDAR:"A tall evergreen tree with sweet-smelling wood.", CELEB:"A famous person everyone recognizes.", CELLO:"A large stringed instrument played with a bow, held between the knees.", CENSE:"To burn fragrant smoke in a ceremony.", CENTS:"Coins worth one hundredth of a dollar.", CHAIN:"A series of metal rings linked together.", CHAIR:"A seat for one person, with a back and legs.", CHALK:"A soft white stick used for writing on boards.", CHAMP:"The winner of a contest or title.", CHANT:"To sing or say words in a steady rhythm, often as a group.", CHAOS:"Complete confusion and disorder.", CHARD:"A leafy green vegetable with thick stalks.", CHARM:"A pleasing quality that attracts people; a small lucky object.", CHART:"A drawing or table that shows information, like a graph.", CHASE:"To run after someone or something to catch it.", CHASM:"A deep crack or gap in the ground.", CHATS:"Friendly, informal talks.", CHEAP:"Low in price; not costing much.", CHEAT:"To break rules to win or gain unfairly.", CHECK:"To look at something carefully; a mark that means correct.", CHEEK:"The soft side of the face below the eye.", CHEER:"To shout happily in support; good spirits.", CHEFS:"Professional cooks who run a kitchen.", CHESS:"A board game with kings, queens, and pawns.", CHEST:"The front of the body between neck and stomach; a big storage box.", CHEWY:"Needing a lot of chewing before it can be swallowed.", CHICK:"A newly hatched baby bird.", CHIDE:"To gently scold someone.", CHIEF:"The leader of a group or organization.", CHILD:"A young person; a son or daughter.", CHILI:"A spicy stew made with beans, peppers, and often meat.", CHILL:"A feeling of coldness; also, to relax.", CHIME:"The ringing sound of a bell.", CHINA:"A very large country in East Asia.", CHIPS:"Thin fried slices of potato; small broken-off pieces.", CHOIR:"A group of singers who perform together.", CHOKE:"To be unable to breathe because something blocks the throat.", CHOMP:"To bite down loudly and eagerly.", CHOPS:"Thick cuts of meat; also, cutting blows.", CHORD:"Three or more musical notes played together.", CHORE:"A regular small job around the house, like washing dishes.", CHUCK:"To throw something casually.", CHUNK:"A thick, solid piece of something.", CHURN:"To stir cream until it becomes butter; to swirl around violently.", CHUTE:"A sloped slide that things move down.", CIDER:"A drink made by pressing apples.", CIGAR:"A roll of tobacco leaves smoked as a luxury item.", CINCH:"Something very easy to do; a strap that tightens a saddle.", CIRCA:"Around or about a certain year or date.", CITED:"Mentioned as a source or example.", CITES:"Mentions a source or example as proof.", COMET:"A ball of ice and dust that flies through space with a glowing tail.", CIVET:"A small spotted mammal known for its strong musk.", CIVIC:"Having to do with a city or its citizens.", CIVIL:"Polite and respectful; having to do with ordinary citizens.", CLAIM:"To say something is true; to ask for something you believe is yours.", CLAMP:"A tool that squeezes and holds things tightly.", CLANG:"A loud ringing sound of metal striking metal.", CLANK:"A short, dull metallic rattle.", CLAPS:"Strikes the hands together to applaud.", CLASH:"A fight or strong disagreement.", CLASP:"A metal fastener that holds a bag or necklace shut.", CLASS:"A group of students taught together.", CLEAN:"Free from dirt; to remove dirt from something.", CLEAR:"Easy to see through or understand; not blocked.", CLEAT:"A shoe with spikes or studs for grip in sports.", CLEFT:"A narrow split or crack in a rock or the chin.", CLERK:"A person who keeps records or serves customers in a shop or office.", CLICK:"A short, sharp snapping sound; to press a mouse button.", CLIFF:"A steep, high rock face at the edge of land.", CLIMB:"To go up something using hands and feet.", CLIME:"The usual weather of a place.", CLINE:"A gradual change in a feature across a population or region.", CLING:"To hold on tightly and not let go.", CLINK:"A light ringing sound, like glasses touching.", CLIPS:"Short pieces of film; small fasteners that hold paper.", CLOAK:"A loose outer garment worn over the shoulders.", CLOCK:"A device that shows the time of day.", CLOGS:"Heavy shoes with wooden soles; also blockages in pipes.", CLONE:"An exact copy of a living thing, made from its cells.", CLONK:"A dull, heavy thud.", CLOSE:"Near in space or time; to shut.", CLOTH:"Fabric used to make garments and towels.", CLOTS:"Thick lumps formed in blood.", CLOUD:"The white or grey mass of water vapour floating in the sky.", CLOUT:"Influence or power, especially in politics.", CLOVE:"A strong spice used in cooking; one small section of a garlic bulb.", CLOWN:"A performer with a painted face who makes people laugh.", CLUBS:"Groups of people with a shared interest; one of the four card suits.", CLUCK:"The sound a hen makes.", CLUED:"Told the facts; filled in on what is happening.", CLUES:"Hints that help you figure something out.", CLUMP:"A cluster or lump of things together.", CLUNG:"Held on tightly to something.", CLUNK:"A dull, heavy sound, like metal dropping."
   };
   function clueFor(word){ return CLUES[word] || "Think everyday words. Watch for repeated letters — today's word may use one twice."; }
 
@@ -411,6 +427,13 @@
     updateGuessPill();
   }
   function renderCurrent(){
+    // daily-five-input-fix-v2: only the active row's tiles are tappable
+    for(var r2=0;r2<state.maxRows;r2++){
+      for(var c2=0;c2<5;c2++){
+        var t2 = document.getElementById("tile-"+r2+"-"+c2);
+        if(t2) t2.classList.toggle("tappable", r2===state.row && !state.over);
+      }
+    }
     if(state.over) return;
     for(var c=0;c<5;c++){
       var tile = document.getElementById("tile-"+state.row+"-"+c);
@@ -435,9 +458,10 @@
     else pill.textContent = "Guess " + Math.min(state.row+1, state.maxRows) + " of " + state.maxRows;
   }
   function updateClue(){
+    // daily-five-clues-v3: one clearly labelled clue bar for both modes —
+    // the sentence is the hidden word's meaning, stated up front.
     var el = document.getElementById("clueText");
-    if(state.mode==="practice") el.innerHTML = "<span>Practice puzzle — </span>" + clueFor(state.answer).replace(/</g,"&lt;");
-    else el.innerHTML = "<span>Today's clue — </span>" + clueFor(state.answer);
+    el.innerHTML = "<span class=\"clue-label\">Clue — the hidden word means:</span> " + clueFor(state.answer).replace(/</g,"&lt;");
   }
   function updateStatsUI(){
     document.getElementById("stPlayed").textContent = state.stats.played;
@@ -451,6 +475,15 @@
     var txt = document.getElementById("modeText");
     if(state.mode==="practice"){ pill.classList.add("practice"); txt.textContent="Practice puzzle"; }
     else { pill.classList.remove("practice"); txt.textContent="Daily puzzle · #"+puzzleNo; }
+    // daily-five-practice-chain-v4: honest labels — entering practice is
+    // free; advancing to a NEW practice word starts with a video. In
+    // practice the mode pill is the way back to today's daily.
+    var pb = document.getElementById("practiceBtnLabel");
+    if(pb) pb.textContent = state.mode==="practice" ? "▶ Watch a video — new word" : "Practice puzzle";
+    var pb2 = document.getElementById("practiceBtn2");
+    if(pb2) pb2.textContent = state.mode==="practice" ? "▶ Watch a video — next puzzle" : "Practice puzzle";
+    pill.style.cursor = state.mode==="practice" ? "pointer" : "";
+    pill.title = state.mode==="practice" ? "Back to today's Daily Five" : "";
   }
 
   // ---------- Keyboard ----------
@@ -479,6 +512,20 @@
     var b = e.target.closest("[data-key]"); if(!b) return;
     handleKey(b.dataset.key);
   });
+  // daily-five-input-fix-v2: tapping a tile in the active row truncates the
+  // entry back to that box so the player can retype from there. Hinted letters
+  // are untouched — renderCurrent() re-displays them from hintedPositions.
+  boardEl.addEventListener("click", function(e){
+    var t = e.target.closest ? e.target.closest(".tile") : null;
+    if(!t || !t.id) return;
+    if(state.over || state.animating) return;
+    var parts = t.id.split("-"); // tile-<row>-<col>
+    var r = +parts[1], c = +parts[2];
+    if(r !== state.row || c >= state.col) return;
+    state.current = state.current.slice(0, c);
+    state.col = c;
+    renderCurrent();
+  });
   document.addEventListener("keydown", function(e){
     if(document.querySelector(".overlay.open")){ if(e.key==="Escape"){ closeAll(); } return; }
     if(e.metaKey||e.ctrlKey||e.altKey) return;
@@ -487,8 +534,21 @@
     else if(/^[a-zA-Z]$/.test(e.key)) handleKey(e.key.toUpperCase());
   });
 
+  // daily-five-input-fix-v2: keys pressed during the tile-flip animation are
+  // buffered (FIFO, capped) and replayed in order when the animation finishes,
+  // instead of being silently dropped. Keys pressed while the game is over are
+  // still dropped, as before.
+  var keyQueue = [];
+  var KEY_QUEUE_MAX = 10;
   function handleKey(k){
-    if(state.over || state.animating) return;
+    if(state.over) return;
+    if(state.animating){
+      if(keyQueue.length < KEY_QUEUE_MAX) keyQueue.push(k);
+      return;
+    }
+    applyKey(k);
+  }
+  function applyKey(k){
     if(k==="BACKSPACE"){
       if(state.col>0){ state.col--; state.current = state.current.slice(0,-1); renderCurrent(); }
       return;
@@ -496,6 +556,12 @@
     if(k==="ENTER"){ submitGuess(); return; }
     if(state.col<5){
       state.current += k; state.col++; renderCurrent();
+    }
+  }
+  function drainKeyQueue(){
+    if(state.over){ keyQueue.length = 0; return; }
+    while(keyQueue.length && !state.animating && !state.over){
+      applyKey(keyQueue.shift());
     }
   }
 
@@ -549,6 +615,8 @@
         renderCurrent(); updateGuessPill();
         if(guess.split("").every(function(ch,i){ return result[i]==="absent"; })) toast("No letters matched — rethink it");
       }
+      drainKeyQueue(); // daily-five-input-fix-v2: replay keys typed during the flip
+      maybeCoachNote(); // daily-five-teaching-v3: one-time coach note after the first-ever guess
     }, 650);
     updateGuessPill();
   }
@@ -638,9 +706,9 @@
   var adTimer = null;
   function openAd(kind){
     pendingReward = kind;
-    document.getElementById("adTitle").textContent = kind==="hint" ? "Unlock a hint" : "Unlock second chance";
-    document.getElementById("adSub").textContent = kind==="hint" ? "Watch to reveal one letter in its correct spot." : "Watch to get one extra guess and save your streak.";
-    document.getElementById("adHeadline").textContent = kind==="hint" ? "One letter, revealed" : "One more row";
+    document.getElementById("adTitle").textContent = kind==="hint" ? "Unlock a hint" : kind==="next" ? "Next practice puzzle" : "Unlock second chance";
+    document.getElementById("adSub").textContent = kind==="hint" ? "Watch to reveal one letter in its correct spot." : kind==="next" ? "Watch to deal the next practice word." : "Watch to get one extra guess and save your streak.";
+    document.getElementById("adHeadline").textContent = kind==="hint" ? "One letter, revealed" : kind==="next" ? "Keep the chain going" : "One more row";
     var claim = document.getElementById("claimBtn"); claim.disabled = true; claim.textContent="Claim reward";
     var bar = document.getElementById("adBar"); bar.style.width="0%";
     var count = document.getElementById("adCount"); count.textContent="Reward in 3s…";
@@ -658,10 +726,11 @@
     }, 250);
   }
   document.getElementById("claimBtn").addEventListener("click", function(){
+    var kind = pendingReward; pendingReward = null;
     closeModal("adModal");
-    if(pendingReward==="hint") applyHint();
-    else if(pendingReward==="second") applySecondChance();
-    pendingReward = null;
+    if(kind==="hint") applyHint();
+    else if(kind==="second") applySecondChance();
+    else if(kind==="next") dealPracticeWord(); // daily-five-practice-chain-v4: the next word deals only here, after the video completes
   });
 
   function applyHint(){
@@ -696,18 +765,61 @@
   document.getElementById("secondBtn").addEventListener("click", function(){ openAd("second"); });
 
   // ---------- Practice ----------
-  function startPractice(){
+  // daily-five-practice-chain-v4: practice is the unlimited chain. Entering
+  // practice is free (first entry, or toggling back to the practice game
+  // already in progress). Advancing to a NEW practice word — the post-game
+  // Next and the mid-game skip alike — deals only after the rewarded video
+  // completes; cancelling the video deals nothing and keeps the current
+  // word. Each mode's in-progress game is stashed on switch, so the daily
+  // restores exactly as it was left (and vice versa). Day-level fields —
+  // lifetime stats, the free-hint count, dailyDone — are never rolled back
+  // by a mode switch.
+  var dailyStash = null, practiceStash = null;
+  function snapGame(){
+    return { state: JSON.parse(JSON.stringify(state)), keyState: JSON.parse(JSON.stringify(keyState)) };
+  }
+  function applySnap(s){
+    var stats = state.stats, hintsFree = state.hintsFree, hintsUsed = state.hintsUsed, dailyDone = state.dailyDone;
+    for(var k in s.state) state[k] = s.state[k];
+    state.stats = stats; state.hintsFree = hintsFree; state.hintsUsed = hintsUsed; state.dailyDone = dailyDone;
+    state.animating = false;
+    keyState = s.keyState || {};
+    keyQueue.length = 0;
+    refreshGameUI();
+  }
+  function refreshGameUI(){
+    buildBoard(); buildKeyboard(); updateClue(); updateModePill(); updateStatsUI(); updateGuessPill();
+    document.getElementById("shareBtn").style.display = state.over ? "" : "none";
+    document.getElementById("secondBtn").style.display = (state.over && !state.won && !state.secondUsed) ? "" : "none";
+    closeAll();
+  }
+  function dealPracticeWord(){
     state.mode="practice";
     var w; do { w = ANSWERS[Math.floor(Math.random()*ANSWERS.length)]; } while(w===state.answer && ANSWERS.length>1);
     state.answer = w;
     resetGame();
     toast("Practice puzzle — daily result untouched");
   }
+  function startPractice(){
+    if(state.mode==="practice"){ openAd("next"); return; } // advancing the chain: video first, word after
+    dailyStash = snapGame();
+    if(practiceStash){ var s = practiceStash; practiceStash = null; applySnap(s); toast("Practice puzzle — daily result untouched"); }
+    else dealPracticeWord(); // first entry is free
+  }
+  function switchToDaily(){
+    if(state.mode!=="practice") return;
+    practiceStash = snapGame();
+    if(dailyStash){ var s = dailyStash; dailyStash = null; applySnap(s); }
+    else { state.mode="daily"; state.answer=dailyWord; resetGame(); }
+    toast("Back to today's Daily Five");
+  }
   function startDaily(){
     state.mode="daily"; state.answer=dailyWord; resetGame();
   }
   function resetGame(){
     state.row=0; state.col=0; state.current=""; state.guesses=[]; state.over=false; state.won=false; state.maxRows=6; state.secondUsed=false; state.hintedPositions={}; state.animating=false;
+    seedGivenLetter(); // daily-five-given-letter-v3: every fresh puzzle starts with one letter showing
+    keyQueue.length = 0; // daily-five-input-fix-v2: a fresh puzzle inherits no buffered keys
     keyState = {};
     document.getElementById("secondBtn").style.display="none";
     document.getElementById("shareBtn").style.display="none";
@@ -715,17 +827,18 @@
     closeAll();
   }
   document.getElementById("practiceBtn").addEventListener("click", function(){
-    if(state.mode==="daily" && !state.over && state.guesses.length>0){
-      // confirm in-page via toast double-tap pattern: switch anyway but warn once
-    }
-    if(state.mode==="practice") startPractice(); else startPractice();
+    startPractice();
   });
   document.getElementById("practiceBtn2").addEventListener("click", startPractice);
+  // daily-five-practice-chain-v4: in practice, the mode pill is the toggle back to the daily.
+  document.getElementById("modePill").addEventListener("click", function(){
+    if(state.mode==="practice") switchToDaily();
+  });
 
   // ---------- Modals ----------
   function openModal(id){ document.getElementById(id).classList.add("open"); }
-  function closeModal(id){ document.getElementById(id).classList.remove("open"); if(id==="adModal") clearInterval(adTimer); }
-  function closeAll(){ document.querySelectorAll(".overlay.open").forEach(function(o){ o.classList.remove("open"); }); clearInterval(adTimer); }
+  function closeModal(id){ document.getElementById(id).classList.remove("open"); if(id==="adModal"){ clearInterval(adTimer); pendingReward = null; } }
+  function closeAll(){ document.querySelectorAll(".overlay.open").forEach(function(o){ o.classList.remove("open"); }); clearInterval(adTimer); pendingReward = null; }
   document.querySelectorAll("[data-close]").forEach(function(b){ b.addEventListener("click", function(){ closeModal(b.dataset.close); }); });
   document.querySelectorAll(".overlay").forEach(function(o){ o.addEventListener("click", function(e){ if(e.target===o) closeAll(); }); });
   document.getElementById("helpBtn").addEventListener("click", function(){ openModal("helpModal"); });
@@ -757,7 +870,7 @@
     try {
       var snap = {}; for(var k in state) snap[k] = state[k];
       snap.animating = false;
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ puzzleNo: puzzleNo, state: snap, keyState: keyState }));
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ puzzleNo: puzzleNo, state: snap, keyState: keyState, dailyStash: dailyStash, practiceStash: practiceStash }));
     } catch(e){}
   }
   (function restore(){
@@ -769,6 +882,10 @@
       for(var k in sv.state) state[k] = sv.state[k];
       state.animating = false;
       if(sv.keyState) keyState = sv.keyState;
+      // daily-five-practice-chain-v4: same-day saves carry the other mode's
+      // stashed game, so a reload mid-chain still restores both exactly.
+      if(sv.dailyStash) dailyStash = sv.dailyStash;
+      if(sv.practiceStash) practiceStash = sv.practiceStash;
       if(state.over){
         document.getElementById("shareBtn").style.display = "";
         if(!state.won && !state.secondUsed) document.getElementById("secondBtn").style.display = "";
@@ -783,8 +900,81 @@
   window.addEventListener("pagehide", persist);
   document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "hidden") persist(); });
 
+  // ---------- Teaching + given letter ----------
+  // [BEGIN daily-five-v3-block]
+  // daily-five-teaching-v3: one-time help flags (auto-shown How to play +
+  // coach note), kept apart from the game save so game-state persistence
+  // is untouched. daily-five-given-letter-v3: the given starting letter.
+  var HELP_KEY = "cargaran.dailyFive.help.v1";
+  var helpFlags = {};
+  try { helpFlags = JSON.parse(localStorage.getItem(HELP_KEY) || "{}") || {}; } catch(e){ helpFlags = {}; }
+  function saveHelpFlags(){ try { localStorage.setItem(HELP_KEY, JSON.stringify(helpFlags)); } catch(e){} }
+
+  // Given letter: one letter of the answer starts revealed in its correct
+  // box, riding the hinted-letter system (state.hintedPositions) so it
+  // renders exactly like a hinted letter. It is not a guess and never
+  // touches the free hint. The daily position rotates with the puzzle
+  // number; practice takes its position from the practice draw. givenPos
+  // lives in state, so saves persist it with the puzzle.
+  function seedGivenLetter(){
+    if(state.mode === "practice") state.givenPos = Math.floor(Math.random()*5);
+    else state.givenPos = puzzleNo % 5;
+    state.hintedPositions[state.givenPos] = state.answer[state.givenPos];
+  }
+  // Restore safety, run once at boot before the board is built: a
+  // post-update save carries givenPos and restores exactly as saved; a
+  // pre-update save has no field — derive it for daily, none for practice.
+  // Never touches typed or guessed letters.
+  function initGivenLetter(){
+    if(state.givenPos === undefined || state.givenPos === null){
+      if(state.mode === "practice"){ state.givenPos = -1; return; }
+      state.givenPos = puzzleNo % 5; // fresh game, or pre-update daily save
+    }
+    if(state.givenPos >= 0 && state.hintedPositions[state.givenPos] === undefined){
+      state.hintedPositions[state.givenPos] = state.answer[state.givenPos];
+    }
+  }
+
+  // First-time teaching: a brand-new player (no save on this device at
+  // boot) gets the How to play overlay once. Any existing save counts as
+  // already-seen, exactly like the Tap Empire tutorial.
+  function teachingInit(){
+    var hadSave = false;
+    try { hadSave = !!localStorage.getItem(SAVE_KEY); } catch(e){}
+    var entryShown = !!helpFlags.shown;
+    if(hadSave){
+      if(!helpFlags.shown) helpFlags.shown = 1;
+      // A player who has already guessed never needs the coach note.
+      if((state.guesses.length > 0 || state.stats.played > 0) && !helpFlags.coach) helpFlags.coach = 1;
+      saveHelpFlags();
+    } else if(!entryShown){
+      helpFlags.shown = 1; saveHelpFlags();
+      openModal("helpModal");
+    }
+  }
+
+  // One-time coach note, called when a guess's tile flip completes: names
+  // the colour code and points at the keyboard. Never shows twice; if
+  // another toast is on screen it waits for it to clear, and if the game
+  // just ended (or a sheet is open) it stays silent.
+  function maybeCoachNote(){
+    if(helpFlags.coach) return;
+    helpFlags.coach = 1; saveHelpFlags();
+    if(state.over) return;
+    var showCoach = function(){
+      if(state.over) return;
+      if(document.querySelector(".overlay.open")) return;
+      toast("See the colours? Green = right spot · Amber = in the word, wrong spot · Grey = not in the word. Your keyboard tracks them too.", false, 5000);
+    };
+    if(toastEl.classList.contains("show")) setTimeout(showCoach, 2600);
+    else showCoach();
+  }
+  // [END daily-five-v3-block]
+
   // ---------- Init ----------
+  initGivenLetter(); // daily-five-given-letter-v3: settle the given letter before first paint
   buildBoard(); buildKeyboard(); updateClue(); updateModePill(); updateStatsUI(); updateGuessPill();
+  teachingInit(); // daily-five-teaching-v3: brand-new players get the How to play overlay once
 })();
 </script>
 
