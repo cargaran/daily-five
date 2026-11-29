@@ -311,7 +311,7 @@
       <div><span class="sw" style="background:var(--absent)">C</span> Grey — letter isn't in today's word.</div>
     </div>
     <p style="font-size:13.5px;line-height:1.6;color:var(--ink2);margin:14px 0 0"><b style="color:var(--ink)">The board:</b> the hidden word fills one row, one letter per box, and each row you complete is one guess at that word. The columns are just the letter positions — 1st letter, 2nd letter, and so on — and the colours judge each box on its own. The <b style="color:var(--ink)">Clue</b> line is the hidden word's meaning: think of words that fit the meaning, then test one in a row.</p>
-    <p style="font-size:13.5px;line-height:1.6;color:var(--ink2);margin:14px 0 0">Letters can repeat — if a word has two of the same letter, you'll need both. The keyboard colours match the tiles — use them to plan your next guess, and don't burn guesses on letters already greyed out.<br><br>Every puzzle starts with one letter already showing in its right spot — build from there. Tap any box to type in it, crossword-style; the starting letter and revealed hints are locked, so they can't be typed over or erased.<br><br>Finished the daily? Keep going — practice is unlimited. The first practice puzzle is free; each extra puzzle after that starts with a short video.<br><br><b style="color:var(--ink)">Hint:</b> reveals one letter in its correct spot (marked with a dot). First hint of the day is free.<br><b style="color:var(--ink)">Second chance:</b> run out of guesses and you'll be offered one extra row to save the streak.</p>
+    <p style="font-size:13.5px;line-height:1.6;color:var(--ink2);margin:14px 0 0">Letters can repeat — if a word has two of the same letter, you'll need both. The keyboard colours match the tiles — use them to plan your next guess, and don't burn guesses on letters already greyed out.<br><br>Every row starts with a helper letter already showing, in a different spot each row — piece the word together like a jigsaw. Tap any box to type in it, crossword-style; the row's helper letter and revealed hints are locked, so they can't be typed over or erased.<br><br>Finished the daily? Keep going — practice is unlimited. The first practice puzzle is free; each extra puzzle after that starts with a short video.<br><br><b style="color:var(--ink)">Hint:</b> reveals one letter in its correct spot (marked with a dot). First hint of the day is free.<br><b style="color:var(--ink)">Second chance:</b> run out of guesses and you'll be offered one extra row to save the streak.</p>
     <div class="sheet-actions"><button class="btn primary" data-close="helpModal">Got it — play</button></div>
   </div>
 </div>
@@ -389,8 +389,14 @@
     // daily-five-cursor-v5: the active row is five boxes with a cursor,
     // crossword-style. boxes[] holds typed letters only; given/hinted
     // letters live in hintedPositions and their boxes are locked.
+    // daily-five-helper-rows-v6: the given letter is no longer stored in
+    // hintedPositions — each row's helper is derived from givenPos + row.
+    // daily-five-resume-fix-v6: openHelperRow is the one row (if any) whose
+    // helper is a guide, not a lock, because that row was built by a
+    // pre-cursor build whose rows had no locks at all. -1 = none.
     boxes:["","","","",""],
     cursor:0, // box that takes the next typed letter (0-4); 5 = row full
+    openHelperRow:-1,
     over:false, won:false,
     maxRows:6,
     hintsFree:1, hintsUsed:0,
@@ -442,12 +448,29 @@
   // Given and hinted letters are locked — the cursor skips their boxes and
   // typing/backspace can never change them. boxes[] holds typed letters
   // only; a locked box shows its letter from hintedPositions.
-  function isLocked(c){ return state.hintedPositions[c] !== undefined; }
+  // daily-five-helper-rows-v6: every row has its own helper letter, like a
+  // jigsaw given. Row r's helper sits at (givenPos + r) mod 5 — row 1's
+  // helper is the given letter — and is derived, never stored, so saves
+  // restore the same layout. Only the ACTIVE row's helper locks; other
+  // rows show theirs as givens. Revealed hints (hintedPositions) still
+  // lock on every row, as before.
+  function helperPosFor(r){
+    if(typeof state.givenPos !== "number" || state.givenPos < 0) return -1;
+    return (state.givenPos + r) % 5;
+  }
+  function activeHelperPos(){ return helperPosFor(state.row); }
+  function isLocked(c){
+    if(state.hintedPositions[c] !== undefined) return true;
+    if(c !== activeHelperPos()) return false;
+    // daily-five-resume-fix-v6: on a row converted from a pre-cursor save
+    // the helper is a guide, not a lock — that row was built lock-free.
+    return state.openHelperRow !== state.row;
+  }
   function nextEditable(from){ for(var c=from;c<5;c++){ if(!isLocked(c)) return c; } return 5; }
   function prevEditable(from){ for(var c=from;c>=0;c--){ if(!isLocked(c)) return c; } return -1; }
   function rowGuessString(){
     var s = "";
-    for(var c=0;c<5;c++) s += state.boxes[c] || state.hintedPositions[c] || "";
+    for(var c=0;c<5;c++) s += state.boxes[c] || state.hintedPositions[c] || (c===activeHelperPos() ? (state.answer || "")[c] || "" : "");
     return s;
   }
   function deriveCursor(){
@@ -459,16 +482,41 @@
     state.cursor = nextEditable(0);
   }
   // Restore bridge for pre-v5 saves, whose rows were a state.current
-  // string: fold the typed letters into boxes[] (a letter typed on a
-  // locked box gives way to the locked letter), drop the legacy fields,
-  // and make sure the cursor sits on an editable box.
+  // string. Also normalizes every restored game (boot save or mode stash)
+  // for the helper-rows model.
+  // daily-five-helper-rows-v6: the given letter used to live in
+  // hintedPositions; now it is row 1's helper, derived from givenPos, so
+  // take it back out — otherwise it would lock its box on every row.
+  // daily-five-resume-fix-v6: pre-cursor rows had NO locks at all. Hints
+  // were visual guides the player typed straight over, and the submitted
+  // guess was the typed string alone. The first version of this bridge
+  // treated every hinted position as a lock and threw away the typed
+  // letters sitting on them, so a resumed game whose hints showed most of
+  // the word came back with a dead row: every box locked, taps deflecting
+  // to nowhere, typing and backspace inert. The faithful conversion keeps
+  // every letter on the board as the player's own editable box (typed
+  // letter first, the hinted letter where nothing was typed), drops the
+  // legacy locks, and leaves the converted row's helper as a guide
+  // (openHelperRow) since that row was built lock-free; later rows lock
+  // their helpers as normal.
   function ensureRowModel(){
+    settleGivenPos();
+    if(!state.hintedPositions || typeof state.hintedPositions !== "object") state.hintedPositions = {};
+    if(state.givenPos >= 0 && state.hintedPositions[state.givenPos] !== undefined && state.hintedPositions[state.givenPos] === (state.answer || "")[state.givenPos]){
+      delete state.hintedPositions[state.givenPos];
+    }
     if(typeof state.current === "string"){
       // A legacy field is present (restored save or stash): it wins over
       // any boxes[] already on state, which may just be the fresh literal.
+      var extraHints = false;
+      for(var hk in state.hintedPositions){ if(+hk !== state.givenPos) extraHints = true; }
+      var playedRow = state.guesses.length > 0 || state.current.length > 0 || extraHints;
       var b = ["","","","",""];
-      for(var c=0;c<5;c++) b[c] = isLocked(c) ? "" : (state.current[c] || "");
+      for(var c=0;c<5;c++) b[c] = state.current[c] || state.hintedPositions[c] || "";
       state.boxes = b;
+      state.hintedPositions = {};
+      if(playedRow && activeHelperPos() >= 0) state.openHelperRow = state.row;
+      state.cursor = deriveCursor();
     } else if(!Array.isArray(state.boxes) || state.boxes.length!==5){
       state.boxes = ["","","","",""];
     } else {
@@ -491,21 +539,46 @@
         t2.classList.remove("cursor");
       }
     }
+    // daily-five-helper-rows-v6: every unplayed row shows its helper
+    // letter faintly in its own spot, jigsaw-style, from the first paint.
+    // Submitted rows (above the active row) keep their scored colours.
+    for(var r3=state.row+1;r3<state.maxRows;r3++){
+      var hp = helperPosFor(r3);
+      for(var c3=0;c3<5;c3++){
+        var t3 = document.getElementById("tile-"+r3+"-"+c3);
+        if(!t3) continue;
+        if(c3===hp){
+          t3.textContent = (state.answer || "")[c3] || "";
+          t3.classList.add("hinted");
+          t3.classList.remove("filled");
+          t3.style.opacity = ".55";
+        } else {
+          t3.textContent = "";
+          t3.classList.remove("hinted");
+          t3.classList.remove("filled");
+          t3.style.opacity = "";
+        }
+      }
+    }
     if(state.over) return;
     for(var c=0;c<5;c++){
       var tile = document.getElementById("tile-"+state.row+"-"+c);
       if(!tile) return;
       tile.classList.toggle("cursor", c===state.cursor);
       if(isLocked(c)){
-        tile.textContent = state.hintedPositions[c];
+        tile.textContent = state.hintedPositions[c] !== undefined ? state.hintedPositions[c] : (state.answer || "")[c];
         tile.classList.add("hinted");
         tile.classList.remove("filled");
         tile.style.opacity = ".55";
       } else {
         var ch = state.boxes[c] || "";
-        tile.textContent = ch;
-        tile.style.opacity = "";
-        tile.classList.remove("hinted");
+        // daily-five-resume-fix-v6: on a converted row the helper stays
+        // visible as a faint guide in its box until the player types
+        // there — visible, but never locked.
+        var guide = !ch && c===activeHelperPos() && state.openHelperRow===state.row;
+        tile.textContent = guide ? ((state.answer || "")[c] || "") : ch;
+        tile.style.opacity = guide ? ".55" : "";
+        tile.classList.toggle("hinted", guide);
         tile.classList.toggle("filled", !!ch);
       }
     }
@@ -821,7 +894,9 @@
     var known = {};
     state.guesses.forEach(function(g){ g.result.forEach(function(r,i){ if(r==="correct") known[i]=1; }); });
     var pos = -1;
-    for(var i=0;i<5;i++){ if(!known[i] && state.hintedPositions[i]===undefined){ pos=i; break; } }
+    // daily-five-helper-rows-v6: the active row's helper is already known
+    // — a hint never lands on it.
+    for(var i=0;i<5;i++){ if(!known[i] && state.hintedPositions[i]===undefined && i!==activeHelperPos()){ pos=i; break; } }
     if(pos===-1){ toast("You already know every letter's spot"); return; }
     state.hintedPositions[pos] = state.answer[pos];
     // daily-five-cursor-v5: the revealed letter locks its box — a typed
@@ -870,6 +945,10 @@
     for(var k in s.state) state[k] = s.state[k];
     state.stats = stats; state.hintsFree = hintsFree; state.hintsUsed = hintsUsed; state.dailyDone = dailyDone;
     state.animating = false;
+    // daily-five-resume-fix-v6: stashes from older builds carry no
+    // openHelperRow — never let the game being left lend its waiver to
+    // the game being restored; the bridge below sets it if earned.
+    if(typeof s.state.openHelperRow !== "number") state.openHelperRow = -1;
     keyState = s.keyState || {};
     ensureRowModel(); // daily-five-cursor-v5: stashes saved by older builds convert too
     keyQueue.length = 0;
@@ -905,7 +984,7 @@
     state.mode="daily"; state.answer=dailyWord; resetGame();
   }
   function resetGame(){
-    state.row=0; state.boxes=["","","","",""]; state.cursor=0; state.guesses=[]; state.over=false; state.won=false; state.maxRows=6; state.secondUsed=false; state.hintedPositions={}; state.animating=false;
+    state.row=0; state.boxes=["","","","",""]; state.cursor=0; state.guesses=[]; state.over=false; state.won=false; state.maxRows=6; state.secondUsed=false; state.hintedPositions={}; state.animating=false; state.openHelperRow=-1; // daily-five-resume-fix-v6: a fresh game has no converted row
     seedGivenLetter(); // daily-five-given-letter-v3: every fresh puzzle starts with one letter showing
     state.cursor = nextEditable(0); // daily-five-cursor-v5: cursor starts on the first editable box
     keyQueue.length = 0; // daily-five-input-fix-v2: a fresh puzzle inherits no buffered keys
@@ -1000,29 +1079,34 @@
   function saveHelpFlags(){ try { localStorage.setItem(HELP_KEY, JSON.stringify(helpFlags)); } catch(e){} }
 
   // Given letter: one letter of the answer starts revealed in its correct
-  // box, riding the hinted-letter system (state.hintedPositions) so it
-  // renders exactly like a hinted letter. It is not a guess and never
-  // touches the free hint. The daily position rotates with the puzzle
-  // number; practice takes its position from the practice draw. givenPos
-  // lives in state, so saves persist it with the puzzle.
+  // box. It is not a guess and never touches the free hint. The daily
+  // position rotates with the puzzle number; practice takes its position
+  // from the practice draw. givenPos lives in state, so saves persist it
+  // with the puzzle.
+  // daily-five-helper-rows-v6: givenPos is now the BASE of the per-row
+  // helper schedule — row r's helper sits at (givenPos + r) mod 5 — and
+  // the helper letter itself is derived from the answer at render time.
+  // It is no longer written into hintedPositions (that made it lock its
+  // box on every row); ensureRowModel takes it back out of older saves.
   function seedGivenLetter(){
     if(state.mode === "practice") state.givenPos = Math.floor(Math.random()*5);
     else state.givenPos = puzzleNo % 5;
-    state.hintedPositions[state.givenPos] = state.answer[state.givenPos];
   }
-  // Restore safety, run once at boot before the board is built: a
-  // post-update save carries givenPos and restores exactly as saved; a
-  // pre-update save has no field — derive it for daily, none for practice.
+  // Restore safety: settle givenPos whenever it is missing, deriving it
+  // deterministically so a restored game always lays out the same
+  // helpers — daily from the puzzle number, practice from the answer's
+  // place in the word list (older practice saves predate the draw).
   // Never touches typed or guessed letters.
-  function initGivenLetter(){
-    if(state.givenPos === undefined || state.givenPos === null){
-      if(state.mode === "practice"){ state.givenPos = -1; return; }
+  function settleGivenPos(){
+    if(state.givenPos !== undefined && state.givenPos !== null) return;
+    if(state.mode === "practice"){
+      var ai = ANSWERS.indexOf(state.answer);
+      state.givenPos = ai >= 0 ? ai % 5 : -1;
+    } else {
       state.givenPos = puzzleNo % 5; // fresh game, or pre-update daily save
     }
-    if(state.givenPos >= 0 && state.hintedPositions[state.givenPos] === undefined){
-      state.hintedPositions[state.givenPos] = state.answer[state.givenPos];
-    }
   }
+  function initGivenLetter(){ settleGivenPos(); }
 
   // First-time teaching: a brand-new player (no save on this device at
   // boot) gets the How to play overlay once. Any existing save counts as
