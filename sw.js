@@ -1,5 +1,6 @@
-// cargaran-daily-five-v1 — minimal app-shell service worker (cache-first).
-const CACHE = 'cargaran-daily-five-v1';
+// cargaran-daily-five-v2 — minimal app-shell service worker (cache-first).
+// v2: mobile keyboard layout fix (daily-five-mobile-keyboard-fix-v1) — cache bump so phones drop the old shell.
+const CACHE = 'cargaran-daily-five-v2';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-512-maskable.png'];
 
 self.addEventListener('install', (event) => {

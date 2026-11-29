@@ -129,6 +129,45 @@
   .key.correct{background:var(--correct);color:#fff} .key.present{background:var(--present);color:#fff} .key.absent{background:var(--absent);color:#fff;opacity:.92}
   @media (max-width:380px){ .key{height:52px;min-height:52px;font-size:14px} .board{width:82vw} }
 
+  /* daily-five-mobile-keyboard-fix-v1: on phones, compact the top of the page and
+     pin the keyboard to the bottom of the viewport so Enter is always reachable
+     while playing (board + keyboard fit together in a typical phone viewport). */
+  @media (max-width:640px){
+    .wrap{padding:0 10px 24px}
+    .topbar{padding:8px 0 6px}
+    .brand{gap:8px}
+    .brand-tiles span{width:22px;height:22px;font-size:11px;border-radius:5px}
+    .brand-text strong{font-size:19px}
+    .brand-text small{font-size:9.5px;letter-spacing:.1em}
+    .icon-btn{width:36px;height:36px;min-height:36px}
+    .icon-btn svg{width:18px;height:18px}
+    .meta{padding:8px 0 2px;gap:6px}
+    .meta-left{font-size:12.5px}
+    .pill{padding:5px 9px;font-size:11.5px}
+    .stats{gap:6px;margin:8px 0 2px}
+    .stat{padding:6px 4px;border-radius:10px}
+    .stat b{font-size:16px}
+    .stat span{font-size:9.5px;margin-top:3px}
+    .cluebar{margin-top:8px;padding:8px 10px;gap:8px;border-radius:10px}
+    .cluebar svg{width:16px;height:16px}
+    .cluebar p{font-size:12.5px;line-height:1.35}
+    .board-wrap{padding:10px 0 2px}
+    .board{width:min(330px,86vw,54dvh);gap:5px}
+    .row{gap:5px}
+    .tile{font-size:clamp(20px,6vw,28px);border-radius:7px}
+    .toast{min-height:24px;padding:1px 0 2px}
+    .toast-inner{font-size:12.5px;padding:5px 12px}
+    .controls{gap:6px;margin:2px 0 8px}
+    .controls .btn{min-height:38px;padding:0 12px;font-size:12.5px}
+    .keyboard{position:sticky;bottom:0;z-index:20;background:var(--bg);padding:8px 0 calc(8px + env(safe-area-inset-bottom));gap:5px}
+    .krow{gap:5px}
+    .key{height:52px;min-height:52px}
+    .nextbar{margin-top:14px}
+    /* The sticky keyboard is in-flow, so it never permanently covers the
+       nextbar/footer; this bottom padding lets the page end scroll fully clear of it. */
+    .foot{padding-bottom:12px}
+  }
+
   /* Footer / next */
   .nextbar{margin-top:18px;border-top:1px solid var(--line);padding-top:16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
   .nextbar .nlabel{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);font-weight:800}
