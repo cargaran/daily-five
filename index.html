@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" type="image/png" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#2E7D5B" />
+<title>Daily Five — Daily Word Puzzle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Source+Serif+4:opsz,wght@8..60,700;8..60,900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FAF6EF; --bg2:#F1EADF;
+    --paper:#FFFEFB; --ink:#1C2320; --ink2:#5C665F; --ink3:#8A938C;
+    --line:#E3DCCF; --line2:#D6CDBB;
+    --key:#E9E2D4; --key-ink:#1C2320; --key-hover:#DDD3BE;
+    --correct:#2E7D5B; --correct-ink:#fff;
+    --present:#C9982E; --present-ink:#fff;
+    --absent:#6B726E; --absent-ink:#fff;
+    --empty-border:#CFC7B4; --filled-border:#1C2320;
+    --accent:#2E7D5B; --accent-soft:#E3EFE8;
+    --amber:#FFF3D6; --amber-line:#E8C87A; --amber-ink:#7A5A12;
+    --red:#C0392B; --shadow:0 10px 30px rgba(28,35,32,.10), 0 2px 8px rgba(28,35,32,.06);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#121614; --paper:#1B201E; --ink:#EFF2EF; --ink2:#A8B3AB; --ink3:#7E8A81;
+      --line:#2C3330; --line2:#3A423E;
+      --key:#2E3531; --key-ink:#EFF2EF; --key-hover:#3A423E;
+      --correct:#3A9A73; --present:#D9A93F; --absent:#4A514D;
+      --empty-border:#3E4742; --filled-border:#D8DED9;
+      --accent:#4DBA8A; --accent-soft:#1E2E27;
+      --amber:#2E2716; --amber-line:#6B5A26; --amber-ink:#F0D48A;
+      --shadow:0 10px 30px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:"Archivo",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  button{font-family:inherit;cursor:pointer;min-height:44px}
+  a{color:var(--accent)}
+  .wrap{max-width:560px;margin:0 auto;padding:0 16px 28px}
+
+  /* Header */
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 0 10px;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:11px;min-width:0}
+  .brand-tiles{display:flex;gap:3px;flex-shrink:0}
+  .brand-tiles span{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;font-weight:900;font-size:13px;color:#fff;background:var(--absent)}
+  .brand-tiles span:nth-child(1){background:var(--correct)} .brand-tiles span:nth-child(2){background:var(--present)} .brand-tiles span:nth-child(3){background:var(--correct)} .brand-tiles span:nth-child(4){background:var(--ink);color:var(--bg)} .brand-tiles span:nth-child(5){background:var(--correct)}
+  @media (prefers-color-scheme: dark){ .brand-tiles span:nth-child(4){background:#EFF2EF;color:#121614} }
+  .brand-text{line-height:1}
+  .brand-text strong{font-family:"Source Serif 4",Georgia,serif;font-size:22px;font-weight:900;letter-spacing:-.02em;display:block}
+  .brand-text small{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);font-weight:700}
+  .top-actions{display:flex;gap:6px}
+  .icon-btn{width:44px;height:44px;border-radius:999px;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;color:var(--ink)}
+  .icon-btn:hover{border-color:var(--line2)}
+  .icon-btn svg{width:20px;height:20px}
+
+  /* Meta strip */
+  .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:14px 0 4px}
+  .meta-left{font-size:13.5px;color:var(--ink2);font-weight:600}
+  .meta-left b{color:var(--ink)}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--paper);font-size:12.5px;font-weight:700;white-space:nowrap}
+  .pill .dot{width:7px;height:7px;border-radius:999px;background:var(--correct);flex-shrink:0}
+  .pill.practice{border-color:var(--amber-line);background:var(--amber);color:var(--amber-ink)}
+  .pill.practice .dot{background:var(--present)}
+
+  /* Stats */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 4px}
+  .stat{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center}
+  .stat b{font-size:20px;display:block;line-height:1;font-weight:900;letter-spacing:-.02em}
+  .stat span{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);font-weight:700;display:block;margin-top:5px}
+  .stat .flame{color:#E67E22}
+
+  /* Clue bar */
+  .cluebar{margin-top:12px;background:var(--accent-soft);border:1px solid var(--line);border-radius:12px;padding:11px 14px;display:flex;gap:10px;align-items:flex-start}
+  .cluebar svg{width:18px;height:18px;flex-shrink:0;margin-top:1px;color:var(--accent)}
+  .cluebar p{margin:0;font-size:13.5px;line-height:1.45;color:var(--ink)}
+  .cluebar p span{color:var(--ink2)}
+
+  /* Board */
+  .board-wrap{display:flex;justify-content:center;padding:18px 0 6px}
+  .board{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;width:min(330px,86vw)}
+  .board.seven{grid-template-rows:repeat(7,1fr)}
+  .row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .row.shake{animation:shake .45s ease}
+  @keyframes shake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(2px)}30%,50%,70%{transform:translateX(-4px)}40%,60%{transform:translateX(4px)}}
+  .tile{aspect-ratio:1;border:2px solid var(--empty-border);border-radius:8px;display:grid;place-items:center;font-size:clamp(22px,7vw,32px);font-weight:800;text-transform:uppercase;background:var(--paper);user-select:none;position:relative;transform-style:preserve-3d}
+  .tile.filled{border-color:var(--filled-border);animation:pop .12s ease}
+  @keyframes pop{0%{transform:scale(.92)}100%{transform:scale(1)}}
+  .tile.correct{background:var(--correct);border-color:var(--correct);color:var(--correct-ink)}
+  .tile.present{background:var(--present);border-color:var(--present);color:var(--present-ink)}
+  .tile.absent{background:var(--absent);border-color:var(--absent);color:var(--absent-ink)}
+  .tile.reveal{animation:flip .55s ease forwards}
+  @keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(-90deg)}100%{transform:rotateX(0)}}
+  .tile.hinted::after{content:"";position:absolute;right:5px;top:5px;width:7px;height:7px;border-radius:999px;background:var(--present);border:1.5px solid var(--paper)}
+  .tile.win{animation:bounce .7s ease}
+  @keyframes bounce{0%,100%{transform:translateY(0)}30%{transform:translateY(-14px)}55%{transform:translateY(2px)}75%{transform:translateY(-6px)}}
+  @media (prefers-reduced-motion: reduce){ .tile.reveal,.tile.win,.row.shake,.tile.filled{animation:none} }
+
+  /* Toast */
+  .toast{min-height:28px;display:flex;align-items:center;justify-content:center;padding:2px 0 4px}
+  .toast-inner{font-size:13.5px;font-weight:700;padding:7px 14px;border-radius:999px;background:var(--ink);color:var(--bg);opacity:0;transform:translateY(4px);transition:.2s;max-width:100%;text-align:center}
+  .toast-inner.show{opacity:1;transform:none}
+  .toast-inner.err{background:var(--red);color:#fff}
+
+  /* Controls */
+  .controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:4px 0 12px}
+  .btn{border:1px solid var(--line2);background:var(--paper);color:var(--ink);border-radius:999px;padding:0 16px;font-weight:800;font-size:13.5px;display:inline-flex;align-items:center;gap:7px;min-height:44px}
+  .btn svg{width:16px;height:16px}
+  .btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  @media (prefers-color-scheme: dark){ .btn.primary{background:#EFF2EF;color:#121614;border-color:#EFF2EF} }
+  .btn.gold{background:var(--amber);border-color:var(--amber-line);color:var(--amber-ink)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn .count{font-family:"IBM Plex Mono",monospace;font-size:11px;background:var(--bg);border:1px solid var(--line);padding:2px 7px;border-radius:999px;color:var(--ink2)}
+  .btn.gold .count{background:rgba(255,255,255,.5);border-color:var(--amber-line);color:var(--amber-ink)}
+
+  /* Keyboard */
+  .keyboard{max-width:500px;margin:0 auto;display:flex;flex-direction:column;gap:6px}
+  .krow{display:flex;gap:6px;justify-content:center}
+  .key{flex:1;max-width:44px;height:56px;border:0;border-radius:7px;background:var(--key);color:var(--key-ink);font-weight:800;font-size:15px;text-transform:uppercase;display:grid;place-items:center;padding:0;min-height:56px;transition:background .15s,color .15s}
+  .key:hover{background:var(--key-hover)}
+  .key.wide{flex:1.55;max-width:68px;font-size:11.5px;letter-spacing:.02em}
+  .key.correct{background:var(--correct);color:#fff} .key.present{background:var(--present);color:#fff} .key.absent{background:var(--absent);color:#fff;opacity:.92}
+  @media (max-width:380px){ .key{height:52px;min-height:52px;font-size:14px} .board{width:82vw} }
+
+  /* Footer / next */
+  .nextbar{margin-top:18px;border-top:1px solid var(--line);padding-top:16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .nextbar .nlabel{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);font-weight:800}
+  .nextbar .ntime{font-family:"IBM Plex Mono",monospace;font-size:22px;font-weight:600;letter-spacing:.02em;line-height:1;margin-top:3px}
+  .nextbar p{margin:0;font-size:13px;color:var(--ink2);max-width:260px;line-height:1.45}
+
+  .how-mini{margin-top:16px;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .how-mini h3{margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+  .how-mini p{margin:0;font-size:13.5px;line-height:1.55;color:var(--ink2)}
+  .how-mini .ex{display:flex;gap:4px;margin:10px 0 6px}
+  .how-mini .ex span{width:30px;height:30px;border-radius:6px;display:grid;place-items:center;font-weight:800;font-size:14px;color:#fff}
+  .foot{margin-top:14px;text-align:center;font-size:12px;color:var(--ink3);line-height:1.6;padding-bottom:6px}
+  .foot b{color:var(--ink2)}
+
+  /* Modal */
+  .overlay{position:fixed;inset:0;background:rgba(12,16,14,.55);backdrop-filter:blur(3px);display:none;align-items:flex-end;justify-content:center;padding:0;z-index:50}
+  .overlay.open{display:flex}
+  @media(min-width:640px){ .overlay{align-items:center;padding:20px} }
+  .sheet{background:var(--paper);color:var(--ink);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:22px 20px 24px;box-shadow:var(--shadow)}
+  @media(min-width:640px){ .sheet{border-radius:18px} }
+  .sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px}
+  .sheet-head h2{font-family:"Source Serif 4",Georgia,serif;font-size:26px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02em}
+  .sheet-head p{margin:6px 0 0;color:var(--ink2);font-size:13.5px;line-height:1.5}
+  .x{width:40px;height:40px;border-radius:999px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;font-size:18px;flex-shrink:0;min-height:40px}
+  .result-word{font-family:"IBM Plex Mono",monospace;letter-spacing:.22em;font-weight:600;text-align:center;font-size:15px;padding:12px;border:1px dashed var(--line2);border-radius:10px;margin:14px 0;background:var(--bg)}
+  .dist{margin:14px 0}
+  .dist-row{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin:5px 0}
+  .dist-row .n{width:14px;text-align:right;font-family:"IBM Plex Mono",monospace;color:var(--ink2)}
+  .dist-bar{height:22px;border-radius:5px;background:var(--absent);color:#fff;display:flex;align-items:center;justify-content:flex-end;padding:0 8px;font-size:12px;min-width:26px;transition:width .4s}
+  .dist-bar.hl{background:var(--correct)}
+  .share-grid{font-size:18px;line-height:1.25;letter-spacing:2px;text-align:center;padding:10px 0 2px;white-space:pre-line}
+  .sheet-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .sheet-actions .btn{flex:1;justify-content:center}
+  .ad-box{border:1.5px dashed var(--line2);border-radius:14px;padding:18px 14px;text-align:center;background:var(--bg);margin-top:14px}
+  .ad-box .ad-label{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);font-weight:800}
+  .ad-box .ad-title{font-family:"Source Serif 4",Georgia,serif;font-size:20px;font-weight:900;margin:8px 0 4px}
+  .ad-box p{margin:0;font-size:13px;color:var(--ink2);line-height:1.5}
+  .ad-progress{height:8px;border-radius:999px;background:var(--line);overflow:hidden;margin:14px 0 6px}
+  .ad-progress i{display:block;height:100%;width:0%;background:var(--correct);border-radius:999px;transition:width .25s linear}
+  .ad-count{font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--ink2)}
+  .legend{display:grid;gap:10px;margin-top:12px}
+  .legend div{display:flex;gap:10px;align-items:center;font-size:13.5px;line-height:1.45;color:var(--ink2)}
+  .legend .sw{width:30px;height:30px;border-radius:6px;display:grid;place-items:center;font-weight:800;color:#fff;flex-shrink:0;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-tiles" aria-hidden="true"><span>D</span><span>A</span><span>I</span><span>L</span><span>Y</span></div>
+      <div class="brand-text"><strong>Daily Five</strong><small>By Cargaran · 5 letters · 6 tries</small></div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="helpBtn" aria-label="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg></button>
+      <button class="icon-btn" id="statsBtn" aria-label="Your stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></button>
+    </div>
+  </header>
+
+  <div class="meta">
+    <div class="meta-left" id="dateLine">—</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <span class="pill" id="modePill"><span class="dot"></span><span id="modeText">Daily puzzle</span></span>
+      <span class="pill" id="guessPill">Guess 1 of 6</span>
+    </div>
+  </div>
+
+  <div class="stats" aria-label="Your stats">
+    <div class="stat"><b id="stPlayed">0</b><span>Played</span></div>
+    <div class="stat"><b id="stWinPct">—</b><span>Win %</span></div>
+    <div class="stat"><b><span class="flame">●</span> <span id="stStreak">0</span></b><span>Streak</span></div>
+    <div class="stat"><b id="stBest">0</b><span>Best streak</span></div>
+  </div>
+
+  <div class="cluebar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.7 1 1.5 1 2.5h6c0-1 .2-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>
+    <p id="clueText"><span>Today's clue loads with the puzzle.</span></p>
+  </div>
+
+  <div class="board-wrap"><div class="board" id="board" role="grid" aria-label="Puzzle board"></div></div>
+
+  <div class="toast" aria-live="polite"><div class="toast-inner" id="toast"></div></div>
+
+  <div class="controls">
+    <button class="btn gold" id="hintBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.7 1 1.5 1 2.5h6c0-1 .2-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>
+      Reveal a letter <span class="count" id="hintCount">1 free</span>
+    </button>
+    <button class="btn" id="secondBtn" style="display:none">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.3M21 3v6h-6"/></svg>
+      Second chance · +1 guess
+    </button>
+    <button class="btn" id="practiceBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
+      Practice puzzle
+    </button>
+    <button class="btn primary" id="shareBtn" style="display:none">Share result</button>
+  </div>
+
+  <div class="keyboard" id="keyboard" aria-label="On-screen keyboard"></div>
+
+  <div class="nextbar">
+    <div><div class="nlabel">Next Daily Five in</div><div class="ntime" id="countdown">--:--:--</div></div>
+    <p>A new word drops at midnight, your time. Finish today's, keep the streak alive, and come back tomorrow — practice puzzles don't touch your daily result.</p>
+  </div>
+
+  <div class="how-mini">
+    <h3>How it works</h3>
+    <p>Guess the five-letter word in six tries. After each guess the tiles change colour to show how close you were.</p>
+    <div class="ex"><span style="background:var(--correct)">W</span><span style="background:var(--paper);border:2px solid var(--empty-border);color:var(--ink)">O</span><span style="background:var(--paper);border:2px solid var(--empty-border);color:var(--ink)">R</span><span style="background:var(--paper);border:2px solid var(--empty-border);color:var(--ink)">D</span><span style="background:var(--paper);border:2px solid var(--empty-border);color:var(--ink)">Y</span></div>
+    <p><b style="color:var(--ink)">W</b> is in the word and in the right spot. Amber means the letter is in the word but in the wrong spot. Grey means it isn't in the word at all. Stuck? Reveal a letter — your first hint each day is free.</p>
+  </div>
+
+  <p class="foot"><b>Daily Five</b> by Cargaran · One puzzle a day, the same word for everyone on the same day.<br>Hints and second chances are the game's rewarded slots — in the store app a short ad plays there.</p>
+</div>
+
+<!-- HELP MODAL -->
+<div class="overlay" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="sheet">
+    <div class="sheet-head"><div><h2 id="helpTitle">How to play</h2><p>Five letters. Six guesses. One word a day.</p></div><button class="x" data-close="helpModal" aria-label="Close">✕</button></div>
+    <div class="legend">
+      <div><span class="sw" style="background:var(--correct)">A</span> Green — right letter, right spot. It locks in.</div>
+      <div><span class="sw" style="background:var(--present)">B</span> Amber — right letter, wrong spot. Move it.</div>
+      <div><span class="sw" style="background:var(--absent)">C</span> Grey — letter isn't in today's word.</div>
+    </div>
+    <p style="font-size:13.5px;line-height:1.6;color:var(--ink2);margin:14px 0 0">Letters can repeat — if a word has two of the same letter, you'll need both. Use the keyboard colours to narrow it down, and don't burn guesses on letters already greyed out.<br><br><b style="color:var(--ink)">Hint:</b> reveals one letter in its correct spot (marked with a dot). First hint of the day is free.<br><b style="color:var(--ink)">Second chance:</b> run out of guesses and you'll be offered one extra row to save the streak.</p>
+    <div class="sheet-actions"><button class="btn primary" data-close="helpModal">Got it — play</button></div>
+  </div>
+</div>
+
+<!-- RESULT / STATS MODAL -->
+<div class="overlay" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+  <div class="sheet">
+    <div class="sheet-head"><div><h2 id="resultTitle">Nice work</h2><p id="resultSub">You solved today's Daily Five.</p></div><button class="x" data-close="resultModal" aria-label="Close">✕</button></div>
+    <div class="result-word" id="resultWord">—</div>
+    <div class="share-grid" id="shareGrid"></div>
+    <div class="dist" id="distBox"></div>
+    <div class="sheet-actions">
+      <button class="btn primary" id="copyBtn">Copy result</button>
+      <button class="btn" id="practiceBtn2">Practice puzzle</button>
+      <button class="btn" data-close="resultModal">Close</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--ink2);text-align:center;margin:12px 0 0" id="copyNote">Next puzzle in <span id="countdown2" style="font-family:'IBM Plex Mono',monospace">--:--:--</span></p>
+  </div>
+</div>
+
+<!-- AD / REWARD MODAL -->
+<div class="overlay" id="adModal" role="dialog" aria-modal="true" aria-labelledby="adTitle">
+  <div class="sheet">
+    <div class="sheet-head"><div><h2 id="adTitle">Rewarded slot</h2><p id="adSub">Watch to unlock your reward.</p></div><button class="x" data-close="adModal" aria-label="Close">✕</button></div>
+    <div class="ad-box">
+      <div class="ad-label">Advertisement</div>
+      <div class="ad-title" id="adHeadline">Your reward is on its way</div>
+      <p id="adBody">In the Microsoft Store app a short rewarded video plays here. Keep this open until the timer finishes to claim it.</p>
+      <div class="ad-progress"><i id="adBar"></i></div>
+      <div class="ad-count" id="adCount">Reward in 3s…</div>
+    </div>
+    <div class="sheet-actions"><button class="btn primary" id="claimBtn" disabled>Claim reward</button><button class="btn" data-close="adModal">Cancel</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  // ---------- Word data ----------
+  var ANSWERS = ["ABOUT","ABOVE","ACTOR","ACUTE","ADMIT","ADOPT","ADORE","AFTER","AGAIN","AGENT","AGREE","AHEAD","ALARM","ALBUM","ALERT","ALIKE","ALIVE","ALLOW","ALONE","ALONG","ALPHA","ALTER","AMBER","ANGEL","ANGER","ANGLE","ANKLE","APART","APPLE","APPLY","APRON","ARENA","ARGUE","ARISE","ARMOR","AROMA","ARROW","ASIDE","ASSET","ATLAS","AUDIO","AUDIT","AVOID","AWAKE","AWARD","AWARE","BACON","BADGE","BAGEL","BAKER","BANJO","BARGE","BASIC","BASIL","BASIN","BATCH","BEACH","BEARD","BEAST","BEEFY","BEGIN","BEING","BELLY","BELOW","BENCH","BERRY","BIRTH","BISON","BLACK","BLADE","BLAME","BLAND","BLANK","BLAST","BLAZE","BLEAK","BLEED","BLEND","BLESS","BLIMP","BLIND","BLINK","BLISS","BLITZ","BLOAT","BLOCK","BLOND","BLOOD","BLOOM","BLOWN","BLUES","BLUFF","BLUNT","BLURT","BLUSH","BOARD","BOAST","BONUS","BOOST","BOOTH","BOOTS","BORNE","BOSSY","BOUND","BOXER","BRACE","BRAIN","BRAKE","BRAND","BRASS","BRAVE","BREAD","BREAK","BREED","BRICK","BRIDE","BRIEF","BRING","BRINK","BRISK","BROAD","BROKE","BROOD","BROOK","BROOM","BROWN","BRUSH","BUDDY","BUILD","BUILT","BULKY","BULLY","BUNCH","BUNNY","BURLY","BURNS","BURST","BUSHY","BUYER","CABIN","CABLE","CACHE","CADET","CAGEY","CAIRN","CAMEL","CAMEO","CANAL","CANDY","CANOE","CANON","CAPER","CARAT","CARDS","CARED","CARGO","CAROL","CARRY","CARVE","CASES","CATCH","CATER","CATTY","CAUSE","CAVES","CEASE","CEDAR","CELEB","CELLO","CENSE","CENTS","CHAIN","CHAIR","CHALK","CHAMP","CHANT","CHAOS","CHARD","CHARM","CHART","CHASE","CHASM","CHATS","CHEAP","CHEAT","CHECK","CHEEK","CHEER","CHEFS","CHESS","CHEST","CHEWY","CHICK","CHIDE","CHIEF","CHILD","CHILI","CHILL","CHIME","CHINA","CHIPS","CHOIR","CHOKE","CHOMP","CHOPS","CHORD","CHORE","CHUCK","CHUNK","CHURN","CHUTE","CIDER","CIGAR","CINCH","CIRCA","CITED","CITES","CITY","CIVET","CIVIC","CIVIL","CLAIM","CLAMP","CLANG","CLANK","CLAPS","CLASH","CLASP","CLASS","CLEAN","CLEAR","CLEAT","CLEFT","CLERK","CLICK","CLIFF","CLIMB","CLIME","CLINE","CLING","CLINK","CLIPS","CLOAK","CLOCK","CLOGS","CLONE","CLONK","CLOSE","CLOTH","CLOTS","CLOUD","CLOUT","CLOVE","CLOWN","CLUBS","CLUCK","CLUED","CLUES","CLUMP","CLUNG","CLUNK"];
+
+  var EXTRA_GUESSES = ["CRANE","SLATE","TRACE","ADIEU","IRATE","STARE","TEARS","RATES","LEAST","STEAL","TALES","SLANT","PLANT","GRANT","PLANE","CRATE","ORATE","ROATE","SOARE","AERIE","EERIE","OUIJA","ABIDE","ABODE","ABORT","ABUSE","ABYSS","ACORN","ACRID","ACTED","ADAGE","ADAPT","ADDED","ADDER","ADDLE","ADEPT","ADOBE","ADORN","ADULT","AEGIS","AFFIX","AFIRE","AFOOT","AGENT","DAILY","WORDY","GUESS","TRIES","TILES","COLOR","GREEN","GREYS","HOUSE","MOUSE","HORSE","WATER","EARTH","HEART","LIGHT","NIGHT","RIGHT","MIGHT","SIGHT","TIGHT","FIGHT","EIGHT","WORLD","WOULD","COULD","OTHER","THEIR","THERE","THESE","THOSE","WHERE","WHICH","WHILE","WHITE","WHOLE","WHOSE","WOMAN","WOMEN","YOUNG","ELDER","ELITE","RAISE","LEARN","FIVER","FIVES","WORDS","GAMES","PLAYS","STORY","GLORY","HAPPY","LUCKY","MERRY","JOLLY","WITTY","ZESTY","VIVID","CIVIL","LEVEL","RADAR","KAYAK","MADAM","REFER","ROTOR","TENET","SOLOS","STATS","PUPIL","CIVIC","DEEDS","SEEDS","PEEPS","TOOTS","BOOBS","ERROR","RARER","PIPER","RIPER","SUPER","UPPER","OFFER","EFFER","INNER","OTTER","UTTER","ATLAS","ATOLL","OASIS","EASEL","EATEN","EATER","EBONY","ECLAT","EDEMA","EDGES","EDICT","EERIE","EGRET","EIDER","EIGHT","EJECT","EKING","ELATE","ELBOW","ELDER","ELECT","ELEGY","ELFIN","ELIDE","ELITE","ELOPE","ELUDE","ELUTE","ELVEN","ELVES","EMAIL","EMBED","EMBER","EMCEE","EMEND","EMERY","EMITS","EMMER","EMMET","EMOJI","EMOTE","EMPTY","ENACT","ENATE","ENDED","ENDER","ENDOW","ENDUE","ENEMA","ENEMY","ENJOY","ENNUI","ENOCH","ENOKI","ENOLA","ENORM","ENROL","ENSKY","ENSUE","ENTEL"];
+  var VALID = {};
+  ANSWERS.forEach(function(w){ VALID[w]=1; });
+  EXTRA_GUESSES.forEach(function(w){ if(w && w.length===5) VALID[w]=1; });
+  // Also accept any answer-adjacent common openers
+  ["RAISE","ARISE","STARE","CRANE","SLATE","TRACE","ADIEU","AUDIO","ROATE","SOARE","IRATE","ORATE","LEARN","HEART","EARTH","WATER","HOUSE","MOUSE","LIGHT","NIGHT","ABOUT","OTHER","THEIR","THERE","THESE","WHERE","WHICH","WHILE","WHITE","WHOLE","WORLD","WOULD","COULD","YOUNG","WOMAN","MANLY","WOMAN","DAILY","FIVER","FIVES","WORDS","GAMES","PLAYS","PLAYA","PLAYED","PLAYER","PLAYS"].forEach(function(w){ VALID[w]=1; });
+
+  // Clues for first 140 answers (generic helpful clues by word, fallback generic)
+  var CLUES = {
+    ABOUT:"Roughly — or concerning a topic.", ABOVE:"Higher than something else.", ACTOR:"Performs on stage or screen.", ACUTE:"Sharp — an angle under 90°, or a keen mind.", ADMIT:"Confess, or let someone in.", ADOPT:"Take in as your own.", ADORE:"Love deeply and openly.", AFTER:"Later than; following.", AGAIN:"One more time.", AGENT:"A spy, a rep, or a cause of change.", AGREE:"See eye to eye.", AHEAD:"In front, or in the lead.", ALARM:"It wakes you up — or warns you.", ALBUM:"Photos live here; so do records.", ALERT:"Wide awake and watching.", ALIKE:"Very similar.", ALIVE:"Breathing and kicking.", ALLOW:"Give permission.", ALONE:"By yourself.", ALONG:"Moving forward on a path.", ALPHA:"First letter of the Greek alphabet; the leader.", ALTER:"Change it a little.", AMBER:"Golden fossil resin; also a warning colour.", ANGEL:"Heavenly messenger with wings.", ANGER:"The feeling when you're mad.", ANGLE:"Where two lines meet; a point of view.", ANKLE:"Joint above the foot.", APART:"Separated; not together.", APPLE:"Fruit that keeps the doctor away, supposedly.", APPLY:"Put it on, or ask for the job.", APRON:"Kitchens and workshops wear it.", ARENA:"Where the crowd watches the contest.", ARGUE:"Make your case, heatedly.", ARISE:"Get up; come into being.", ARMOR:"Knights wore it into battle.", AROMA:"A pleasant smell in the air.", ARROW:"Shot from a bow; points the way.", ASIDE:"To one side; a whisper to the audience.", ASSET:"Something valuable you own.", ATLAS:"Book of maps, or the Titan who holds the sky.", AUDIO:"Sound, as opposed to video.", AUDIT:"An official check of the books.", AVOID:"Stay away from it.", AWAKE:"Not asleep anymore.", AWARD:"A prize for doing well.", AWARE:"You know it's happening.", BACON:"Breakfast strips, sizzling.", BADGE:"Worn to show rank or belonging.", BAGEL:"A ring-shaped roll, best toasted.", BAKER:"Makes bread for a living.", BANJO:"Five strings, twangy sound.", BARGE:"A flat boat; or to push in rudely.", BASIC:"Simple, fundamental, no frills.", BASIL:"Herb that makes pesto green.", BASIN:"A wide bowl; a river's drainage area.", BATCH:"A group made all at once.", BEACH:"Sand meets the sea here.", BEARD:"Facial hair on the chin and cheeks.", BEAST:"A wild animal; a brute.", BEEFY:"Muscular, or tasting like beef.", BEGIN:"Start.", BEING:"A living creature; existing.", BELLY:"Your stomach, informally.", BELOW:"Underneath.", BENCH:"Sit on it in the park; judges sit on one too.", BERRY:"Small juicy fruit — straw, blue, or rasp.", BIRTH:"The day you arrive.", BISON:"Large plains animal, once nearly extinct.", BLACK:"Darkest colour; absence of light.", BLADE:"The sharp part of a knife or sword.", BLAME:"Point the finger.", BLAND:"Dull tasting; no spice.", BLANK:"Empty; nothing written there yet.", BLAST:"An explosion; also a great time.", BLAZE:"A fierce fire; to trail it is to pioneer.", BLEAK:"Cold, bare, and cheerless.", BLEED:"Lose blood.", BLEND:"Mix smoothly together.", BLESS:"Give a blessing; sneeze response starter.", BLIMP:"A soft airship.", BLIND:"Unable to see; also a window covering.", BLINK:"Shut and open your eyes, fast.", BLISS:"Perfect happiness.", BLITZ:"A sudden intensive attack; a football rush.", BLOAT:"Swell up uncomfortably.", BLOCK:"A chunk; to stop the way.", BLOND:"Light hair colour.", BLOOD:"It runs in your veins.", BLOOM:"A flower opens; to flourish.", BLOWN:"Carried by the wind; past tense of blow.", BLUES:"Sad music; a colour's moody plural.", BLUFF:"Pretend you have the cards; a steep cliff.", BLUNT:"Not sharp; speaks plainly.", BLURT:"Say it suddenly, without thinking.", BLUSH:"Cheeks go pink.", BOARD:"Get on the plane; a plank of wood.", BOAST:"Brag.", BONUS:"Extra, on top of what you expected.", BOOKS:"You read them; the accounts, in business.", BOOST:"A lift, in speed or spirits.", BOOTH:"A small enclosed stall at a fair.", BOOTS:"Footwear that covers the ankle.", BOOZE:"Alcohol, slangily.", BORNE:"Carried, as in air-___."
+  };
+  function clueFor(word){ return CLUES[word] || "Think everyday words. Watch for repeated letters — today's word may use one twice."; }
+
+  // ---------- Date / puzzle ----------
+  function startOfDay(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  var EPOCH = new Date(2024,0,1);
+  var now = new Date();
+  var dayDiff = Math.floor((startOfDay(now) - startOfDay(EPOCH)) / 86400000);
+  var puzzleNo = dayDiff + 1;
+  var dailyWord = ANSWERS[((dayDiff % ANSWERS.length) + ANSWERS.length) % ANSWERS.length];
+
+  var dateStr = now.toLocaleDateString(undefined,{weekday:"long", month:"long", day:"numeric", year:"numeric"});
+  document.getElementById("dateLine").innerHTML = "<b>" + dateStr + "</b> &nbsp;·&nbsp; Puzzle #" + puzzleNo;
+
+  // ---------- State (persisted to localStorage on this device) ----------
+  var state = {
+    mode:"daily", // daily | practice
+    answer: dailyWord,
+    row:0, col:0,
+    guesses:[], // array of {word, result:[]}
+    current:"",
+    over:false, won:false,
+    maxRows:6,
+    hintsFree:1, hintsUsed:0,
+    hintedPositions:{}, // pos -> letter
+    secondUsed:false,
+    stats:{ played:0, wins:0, streak:0, best:0, dist:[0,0,0,0,0,0,0] },
+    dailyDone:false,
+    animating:false
+  };
+
+  var boardEl = document.getElementById("board");
+  var keyboardEl = document.getElementById("keyboard");
+  var toastEl = document.getElementById("toast");
+  var toastTimer = null;
+  function toast(msg, isErr, ms){
+    toastEl.textContent = msg;
+    toastEl.className = "toast-inner show" + (isErr ? " err" : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.className="toast-inner"; }, ms || 2200);
+  }
+
+  // ---------- Board ----------
+  function buildBoard(){
+    boardEl.innerHTML = "";
+    boardEl.className = "board" + (state.maxRows===7 ? " seven" : "");
+    for(var r=0;r<state.maxRows;r++){
+      var rowEl = document.createElement("div"); rowEl.className="row"; rowEl.id="row-"+r; rowEl.setAttribute("role","row");
+      for(var c=0;c<5;c++){
+        var t = document.createElement("div"); t.className="tile"; t.id="tile-"+r+"-"+c; t.setAttribute("role","gridcell");
+        rowEl.appendChild(t);
+      }
+      boardEl.appendChild(rowEl);
+    }
+    // restore guesses
+    state.guesses.forEach(function(g, ri){
+      for(var c=0;c<5;c++){
+        var tile = document.getElementById("tile-"+ri+"-"+c);
+        tile.textContent = g.word[c];
+        tile.classList.add(g.result[c]);
+      }
+    });
+    // restore hinted letters on current row if not over
+    renderCurrent();
+    updateGuessPill();
+  }
+  function renderCurrent(){
+    if(state.over) return;
+    for(var c=0;c<5;c++){
+      var tile = document.getElementById("tile-"+state.row+"-"+c);
+      if(!tile) return;
+      var ch = state.current[c] || "";
+      // hinted position: show letter faintly if current empty and hinted
+      if(!ch && state.hintedPositions[c] !== undefined){
+        tile.textContent = state.hintedPositions[c];
+        tile.classList.add("hinted");
+        tile.style.opacity = ".55";
+      } else {
+        tile.textContent = ch;
+        tile.style.opacity = "";
+        if(state.hintedPositions[c] !== undefined && ch === state.hintedPositions[c]) tile.classList.add("hinted"); else tile.classList.remove("hinted");
+      }
+      tile.classList.toggle("filled", !!ch);
+    }
+  }
+  function updateGuessPill(){
+    var pill = document.getElementById("guessPill");
+    if(state.over){ pill.textContent = state.won ? "Solved in " + state.guesses.length : "Out of guesses"; }
+    else pill.textContent = "Guess " + Math.min(state.row+1, state.maxRows) + " of " + state.maxRows;
+  }
+  function updateClue(){
+    var el = document.getElementById("clueText");
+    if(state.mode==="practice") el.innerHTML = "<span>Practice puzzle — </span>" + clueFor(state.answer).replace(/</g,"&lt;");
+    else el.innerHTML = "<span>Today's clue — </span>" + clueFor(state.answer);
+  }
+  function updateStatsUI(){
+    document.getElementById("stPlayed").textContent = state.stats.played;
+    document.getElementById("stWinPct").textContent = state.stats.played ? Math.round(state.stats.wins/state.stats.played*100)+"%" : "—";
+    document.getElementById("stStreak").textContent = state.stats.streak;
+    document.getElementById("stBest").textContent = state.stats.best;
+    document.getElementById("hintCount").textContent = state.hintsFree>0 ? state.hintsFree+" free" : "ad · next";
+  }
+  function updateModePill(){
+    var pill = document.getElementById("modePill");
+    var txt = document.getElementById("modeText");
+    if(state.mode==="practice"){ pill.classList.add("practice"); txt.textContent="Practice puzzle"; }
+    else { pill.classList.remove("practice"); txt.textContent="Daily puzzle · #"+puzzleNo; }
+  }
+
+  // ---------- Keyboard ----------
+  var ROWS = ["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"];
+  var keyState = {}; // letter -> correct|present|absent (best wins)
+  var rank = {absent:1, present:2, correct:3};
+  function buildKeyboard(){
+    keyboardEl.innerHTML = "";
+    ROWS.forEach(function(rowStr, ri){
+      var r = document.createElement("div"); r.className="krow";
+      if(ri===2){
+        var enter = document.createElement("button"); enter.className="key wide"; enter.textContent="Enter"; enter.dataset.key="ENTER"; r.appendChild(enter);
+      }
+      rowStr.split("").forEach(function(ch){
+        var b = document.createElement("button"); b.className="key"; b.textContent=ch; b.dataset.key=ch; b.setAttribute("aria-label","Letter "+ch);
+        if(keyState[ch]) b.classList.add(keyState[ch]);
+        r.appendChild(b);
+      });
+      if(ri===2){
+        var del = document.createElement("button"); del.className="key wide"; del.textContent="⌫"; del.dataset.key="BACKSPACE"; del.setAttribute("aria-label","Delete letter"); r.appendChild(del);
+      }
+      keyboardEl.appendChild(r);
+    });
+  }
+  keyboardEl.addEventListener("click", function(e){
+    var b = e.target.closest("[data-key]"); if(!b) return;
+    handleKey(b.dataset.key);
+  });
+  document.addEventListener("keydown", function(e){
+    if(document.querySelector(".overlay.open")){ if(e.key==="Escape"){ closeAll(); } return; }
+    if(e.metaKey||e.ctrlKey||e.altKey) return;
+    if(e.key==="Enter") handleKey("ENTER");
+    else if(e.key==="Backspace") handleKey("BACKSPACE");
+    else if(/^[a-zA-Z]$/.test(e.key)) handleKey(e.key.toUpperCase());
+  });
+
+  function handleKey(k){
+    if(state.over || state.animating) return;
+    if(k==="BACKSPACE"){
+      if(state.col>0){ state.col--; state.current = state.current.slice(0,-1); renderCurrent(); }
+      return;
+    }
+    if(k==="ENTER"){ submitGuess(); return; }
+    if(state.col<5){
+      state.current += k; state.col++; renderCurrent();
+    }
+  }
+
+  function evaluate(guess, answer){
+    var res = ["absent","absent","absent","absent","absent"];
+    var counts = {};
+    var i, ch;
+    for(i=0;i<5;i++){ if(guess[i]===answer[i]) res[i]="correct"; else counts[answer[i]] = (counts[answer[i]]||0)+1; }
+    for(i=0;i<5;i++){ if(res[i]==="correct") continue; ch=guess[i]; if(counts[ch]>0){ res[i]="present"; counts[ch]--; } }
+    return res;
+  }
+
+  function submitGuess(){
+    var guess = state.current.toUpperCase();
+    if(guess.length<5){ shakeRow(); toast("Not enough letters", true); return; }
+    if(!VALID[guess]){ shakeRow(); toast("Not in word list", true); return; }
+    var result = evaluate(guess, state.answer);
+    state.guesses.push({word:guess, result:result});
+    // animate flip
+    state.animating = true;
+    for(var c=0;c<5;c++){
+      (function(c){
+        var tile = document.getElementById("tile-"+state.row+"-"+c);
+        tile.textContent = guess[c]; tile.style.opacity="";
+        tile.classList.remove("hinted");
+        setTimeout(function(){ tile.classList.add("reveal"); tile.classList.add(result[c]); }, c*110);
+      })(c);
+    }
+    // update key states after flips start
+    setTimeout(function(){
+      for(var i=0;i<5;i++){
+        var ch = guess[i], st = result[i];
+        if(!keyState[ch] || rank[st] > rank[keyState[ch]]) keyState[ch]=st;
+      }
+      buildKeyboard();
+    }, 300);
+
+    var won = guess === state.answer;
+    var thisRow = state.row;
+    setTimeout(function(){
+      state.animating = false;
+      if(won){
+        // win bounce
+        for(var c2=0;c2<5;c2++){ (function(c2){ var t=document.getElementById("tile-"+thisRow+"-"+c2); setTimeout(function(){ t.classList.add("win"); }, c2*90); })(c2); }
+        finishGame(true);
+      } else if(state.row >= state.maxRows-1){
+        finishGame(false);
+      } else {
+        state.row++; state.col=0; state.current="";
+        // carry hinted positions? hints are per-answer, keep them visible on new row
+        renderCurrent(); updateGuessPill();
+        if(guess.split("").every(function(ch,i){ return result[i]==="absent"; })) toast("No letters matched — rethink it");
+      }
+    }, 650);
+    updateGuessPill();
+  }
+  function shakeRow(){
+    var r = document.getElementById("row-"+state.row); if(!r) return;
+    r.classList.remove("shake"); void r.offsetWidth; r.classList.add("shake");
+  }
+
+  function finishGame(won){
+    state.over = true; state.won = won;
+    if(state.mode==="daily" && !state.dailyDone){
+      state.dailyDone = true;
+      state.stats.played++;
+      if(won){ state.stats.wins++; state.stats.streak++; state.stats.best = Math.max(state.stats.best, state.stats.streak); state.stats.dist[Math.min(state.guesses.length,7)-1]++; }
+      else { state.stats.streak = 0; }
+    } else if(state.mode==="practice"){
+      // practice counts toward session played but not daily streak logic: still track wins for fun
+      state.stats.played++;
+      if(won){ state.stats.wins++; state.stats.dist[Math.min(state.guesses.length,7)-1]++; }
+    }
+    updateStatsUI(); updateGuessPill();
+    document.getElementById("shareBtn").style.display = "";
+    if(!won && !state.secondUsed && state.mode==="daily"){
+      document.getElementById("secondBtn").style.display = "";
+      toast("Out of guesses — second chance available", true, 3000);
+    } else if(!won && !state.secondUsed && state.mode==="practice"){
+      document.getElementById("secondBtn").style.display = "";
+      toast("Out of guesses — second chance available", true, 3000);
+    }
+    setTimeout(function(){ openResult(won); }, won ? 900 : 500);
+  }
+
+  // ---------- Share / result ----------
+  function emojiGrid(){
+    var map = {correct:"🟩", present:"🟨", absent:"⬛"};
+    return state.guesses.map(function(g){ return g.result.map(function(r){ return map[r]; }).join(""); }).join("\n");
+  }
+  function openResult(won){
+    var title = document.getElementById("resultTitle");
+    var sub = document.getElementById("resultSub");
+    var wordEl = document.getElementById("resultWord");
+    if(won){
+      var msgs = ["Genius","Magnificent","Impressive","Splendid","Great","Phew"];
+      title.textContent = state.guesses.length<=msgs.length ? msgs[state.guesses.length-1] : "Nice work";
+      sub.textContent = (state.mode==="daily" ? "You solved today's Daily Five" : "You solved the practice puzzle") + " in " + state.guesses.length + (state.guesses.length===1?" guess.":" guesses.");
+    } else {
+      title.textContent = "So close";
+      sub.textContent = state.secondUsed ? "You used your second chance — here's today's word." : "Out of guesses. Here's today's word — or take a second chance for one more row.";
+    }
+    wordEl.textContent = state.answer.split("").join(" ");
+    document.getElementById("shareGrid").textContent = emojiGrid();
+    // distribution
+    var distBox = document.getElementById("distBox");
+    var max = Math.max.apply(null, state.stats.dist.concat([1]));
+    var html = '<div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:var(--ink2);margin-bottom:6px">Guess distribution</div>';
+    for(var i=0;i<7;i++){
+      var n = state.stats.dist[i]||0;
+      var w = Math.max(10, Math.round(n/max*100));
+      var hl = won && state.guesses.length===i+1 ? " hl" : "";
+      html += '<div class="dist-row"><span class="n">'+(i+1)+'</span><div class="dist-bar'+hl+'" style="width:'+w+'%">'+n+'</div></div>';
+    }
+    distBox.innerHTML = html;
+    openModal("resultModal");
+  }
+  function shareText(){
+    var score = state.won ? state.guesses.length + "/" + state.maxRows : "X/" + state.maxRows;
+    var label = state.mode==="daily" ? "Daily Five #" + puzzleNo + " " + score : "Daily Five (Practice) " + score;
+    return label + "\n\n" + emojiGrid();
+  }
+  function doCopy(){
+    var txt = shareText();
+    function done(){ toast("Result copied — paste it anywhere"); var n=document.getElementById("copyNote"); if(n) n.firstChild.textContent="Copied! Next puzzle in "; }
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done).catch(function(){ fallback(); }); } else fallback();
+    function fallback(){
+      var ta=document.createElement("textarea"); ta.value=txt; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); done(); }catch(e){ toast("Copy failed — your grid is shown above", true); }
+      document.body.removeChild(ta);
+    }
+  }
+  document.getElementById("copyBtn").addEventListener("click", doCopy);
+  document.getElementById("shareBtn").addEventListener("click", function(){
+    if(navigator.share){ navigator.share({title:"Daily Five", text:shareText()}).catch(function(){ doCopy(); }); } else doCopy();
+  });
+
+  // ---------- Hint & second chance (rewarded slots) ----------
+  var pendingReward = null; // "hint" | "second"
+  var adTimer = null;
+  function openAd(kind){
+    pendingReward = kind;
+    document.getElementById("adTitle").textContent = kind==="hint" ? "Unlock a hint" : "Unlock second chance";
+    document.getElementById("adSub").textContent = kind==="hint" ? "Watch to reveal one letter in its correct spot." : "Watch to get one extra guess and save your streak.";
+    document.getElementById("adHeadline").textContent = kind==="hint" ? "One letter, revealed" : "One more row";
+    var claim = document.getElementById("claimBtn"); claim.disabled = true; claim.textContent="Claim reward";
+    var bar = document.getElementById("adBar"); bar.style.width="0%";
+    var count = document.getElementById("adCount"); count.textContent="Reward in 3s…";
+    openModal("adModal");
+    var secs = 3; var step = 0;
+    clearInterval(adTimer);
+    adTimer = setInterval(function(){
+      step++;
+      bar.style.width = Math.min(100, step*25) + "%";
+      var left = Math.max(0, secs - Math.ceil(step/ (4/secs) ));
+      // simpler countdown: step 0..12 over 3s
+      var remaining = Math.max(0, 3 - Math.floor(step/4));
+      count.textContent = remaining>0 ? "Reward in "+remaining+"s…" : "Reward ready";
+      if(step>=12){ clearInterval(adTimer); bar.style.width="100%"; claim.disabled=false; }
+    }, 250);
+  }
+  document.getElementById("claimBtn").addEventListener("click", function(){
+    closeModal("adModal");
+    if(pendingReward==="hint") applyHint();
+    else if(pendingReward==="second") applySecondChance();
+    pendingReward = null;
+  });
+
+  function applyHint(){
+    // find first position not yet known correct
+    var known = {};
+    state.guesses.forEach(function(g){ g.result.forEach(function(r,i){ if(r==="correct") known[i]=1; }); });
+    var pos = -1;
+    for(var i=0;i<5;i++){ if(!known[i] && state.hintedPositions[i]===undefined){ pos=i; break; } }
+    if(pos===-1){ toast("You already know every letter's spot"); return; }
+    state.hintedPositions[pos] = state.answer[pos];
+    state.hintsUsed++;
+    renderCurrent();
+    toast("Letter " + (pos+1) + " is " + state.answer[pos]);
+    document.getElementById("hintBtn").focus();
+  }
+  document.getElementById("hintBtn").addEventListener("click", function(){
+    if(state.over){ toast("This puzzle is finished — try practice", true); return; }
+    if(state.hintsFree>0){ state.hintsFree--; updateStatsUI(); applyHint(); }
+    else openAd("hint");
+  });
+
+  function applySecondChance(){
+    state.secondUsed = true;
+    state.over = false; state.won = false;
+    state.maxRows = 7;
+    state.row = 6; state.col = 0; state.current = "";
+    document.getElementById("secondBtn").style.display="none";
+    document.getElementById("shareBtn").style.display="none";
+    buildBoard(); updateGuessPill();
+    toast("Second chance — one more guess. Make it count.");
+  }
+  document.getElementById("secondBtn").addEventListener("click", function(){ openAd("second"); });
+
+  // ---------- Practice ----------
+  function startPractice(){
+    state.mode="practice";
+    var w; do { w = ANSWERS[Math.floor(Math.random()*ANSWERS.length)]; } while(w===state.answer && ANSWERS.length>1);
+    state.answer = w;
+    resetGame();
+    toast("Practice puzzle — daily result untouched");
+  }
+  function startDaily(){
+    state.mode="daily"; state.answer=dailyWord; resetGame();
+  }
+  function resetGame(){
+    state.row=0; state.col=0; state.current=""; state.guesses=[]; state.over=false; state.won=false; state.maxRows=6; state.secondUsed=false; state.hintedPositions={}; state.animating=false;
+    keyState = {};
+    document.getElementById("secondBtn").style.display="none";
+    document.getElementById("shareBtn").style.display="none";
+    buildBoard(); buildKeyboard(); updateClue(); updateModePill(); updateGuessPill(); updateStatsUI();
+    closeAll();
+  }
+  document.getElementById("practiceBtn").addEventListener("click", function(){
+    if(state.mode==="daily" && !state.over && state.guesses.length>0){
+      // confirm in-page via toast double-tap pattern: switch anyway but warn once
+    }
+    if(state.mode==="practice") startPractice(); else startPractice();
+  });
+  document.getElementById("practiceBtn2").addEventListener("click", startPractice);
+
+  // ---------- Modals ----------
+  function openModal(id){ document.getElementById(id).classList.add("open"); }
+  function closeModal(id){ document.getElementById(id).classList.remove("open"); if(id==="adModal") clearInterval(adTimer); }
+  function closeAll(){ document.querySelectorAll(".overlay.open").forEach(function(o){ o.classList.remove("open"); }); clearInterval(adTimer); }
+  document.querySelectorAll("[data-close]").forEach(function(b){ b.addEventListener("click", function(){ closeModal(b.dataset.close); }); });
+  document.querySelectorAll(".overlay").forEach(function(o){ o.addEventListener("click", function(e){ if(e.target===o) closeAll(); }); });
+  document.getElementById("helpBtn").addEventListener("click", function(){ openModal("helpModal"); });
+  document.getElementById("statsBtn").addEventListener("click", function(){
+    if(state.over){ openResult(state.won); return; }
+    openResult(false);
+    document.getElementById("resultTitle").textContent="Your stats";
+    document.getElementById("resultSub").textContent="Played "+state.stats.played+" · Won "+state.stats.wins+" · Streak "+state.stats.streak+". Finish today's puzzle to lock it in.";
+    document.getElementById("resultWord").textContent = state.guesses.length ? "IN PROGRESS · GUESS "+(state.row+1) : "NOT STARTED";
+    document.getElementById("shareGrid").textContent = state.guesses.length ? emojiGrid() : "";
+  });
+
+  // ---------- Countdown ----------
+  function tick(){
+    var n = new Date();
+    var mid = new Date(n.getFullYear(), n.getMonth(), n.getDate()+1, 0,0,0);
+    var diff = Math.max(0, mid - n);
+    var h = Math.floor(diff/3600000), m = Math.floor(diff%3600000/60000), s = Math.floor(diff%60000/1000);
+    var str = String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+    document.getElementById("countdown").textContent = str;
+    var c2 = document.getElementById("countdown2"); if(c2) c2.textContent = str;
+  }
+  setInterval(tick, 1000); tick();
+
+
+  // ---------- Persistence (localStorage — progress saves on this device) ----------
+  var SAVE_KEY = "cargaran.dailyFive.v1";
+  function persist(){
+    try {
+      var snap = {}; for(var k in state) snap[k] = state[k];
+      snap.animating = false;
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ puzzleNo: puzzleNo, state: snap, keyState: keyState }));
+    } catch(e){}
+  }
+  (function restore(){
+    var raw; try { raw = localStorage.getItem(SAVE_KEY); } catch(e){}
+    if(!raw) return;
+    var sv; try { sv = JSON.parse(raw); } catch(e){ return; }
+    if(!sv || !sv.state) return;
+    if(sv.puzzleNo === puzzleNo){
+      for(var k in sv.state) state[k] = sv.state[k];
+      state.animating = false;
+      if(sv.keyState) keyState = sv.keyState;
+      if(state.over){
+        document.getElementById("shareBtn").style.display = "";
+        if(!state.won && !state.secondUsed) document.getElementById("secondBtn").style.display = "";
+      }
+    } else if(sv.puzzleNo < puzzleNo && sv.state.stats){
+      // New day: keep lifetime stats; an unfinished or skipped day breaks the streak.
+      state.stats = sv.state.stats;
+      if(!sv.state.dailyDone || (puzzleNo - sv.puzzleNo) > 1) state.stats.streak = 0;
+    }
+  })();
+  setInterval(persist, 1500);
+  window.addEventListener("pagehide", persist);
+  document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "hidden") persist(); });
+
+  // ---------- Init ----------
+  buildBoard(); buildKeyboard(); updateClue(); updateModePill(); updateStatsUI(); updateGuessPill();
+})();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
