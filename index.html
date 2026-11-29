@@ -103,7 +103,7 @@
   .tile.hinted::after{content:"";position:absolute;right:5px;top:5px;width:7px;height:7px;border-radius:999px;background:var(--present);border:1.5px solid var(--paper)}
   .tile.win{animation:bounce .7s ease}
   @keyframes bounce{0%,100%{transform:translateY(0)}30%{transform:translateY(-14px)}55%{transform:translateY(2px)}75%{transform:translateY(-6px)}}
-  @media (prefers-reduced-motion: reduce){ .tile.reveal,.tile.win,.row.shake,.tile.filled{animation:none} }
+  @media (prefers-reduced-motion: reduce){ .tile.reveal,.tile.win,.row.shake,.tile.filled,.tile.cursor{animation:none} }
 
   /* Toast */
   .toast{min-height:28px;display:flex;align-items:center;justify-content:center;padding:2px 0 4px}
@@ -173,6 +173,12 @@
   /* daily-five-input-fix-v2: tiles in the active row are tappable (tap one to
      retype from that box), so they get a pointer cursor as a hint. */
   .tile.tappable{cursor:pointer}
+
+  /* daily-five-cursor-v5: the active row is crossword-style — tap any box
+     and type into it. The cursor box wears an accent outline with a soft
+     pulse so it is always obvious where the next letter will land. */
+  .tile.cursor{border-color:var(--accent);animation:cursorPulse 1.6s ease-in-out infinite}
+  @keyframes cursorPulse{0%,100%{box-shadow:inset 0 0 0 2px var(--accent),0 0 0 2px var(--accent-soft)}50%{box-shadow:inset 0 0 0 2px var(--accent),0 0 0 5px var(--accent-soft)}}
 
   /* daily-five-teaching-v3 / daily-five-given-letter-v3 / daily-five-clues-v3:
      first-time teaching (auto-shown help + one-time coach note), the given
@@ -305,7 +311,7 @@
       <div><span class="sw" style="background:var(--absent)">C</span> Grey — letter isn't in today's word.</div>
     </div>
     <p style="font-size:13.5px;line-height:1.6;color:var(--ink2);margin:14px 0 0"><b style="color:var(--ink)">The board:</b> the hidden word fills one row, one letter per box, and each row you complete is one guess at that word. The columns are just the letter positions — 1st letter, 2nd letter, and so on — and the colours judge each box on its own. The <b style="color:var(--ink)">Clue</b> line is the hidden word's meaning: think of words that fit the meaning, then test one in a row.</p>
-    <p style="font-size:13.5px;line-height:1.6;color:var(--ink2);margin:14px 0 0">Letters can repeat — if a word has two of the same letter, you'll need both. The keyboard colours match the tiles — use them to plan your next guess, and don't burn guesses on letters already greyed out.<br><br>Every puzzle starts with one letter already showing in its right spot — build from there.<br><br>Finished the daily? Keep going — practice is unlimited. The first practice puzzle is free; each extra puzzle after that starts with a short video.<br><br><b style="color:var(--ink)">Hint:</b> reveals one letter in its correct spot (marked with a dot). First hint of the day is free.<br><b style="color:var(--ink)">Second chance:</b> run out of guesses and you'll be offered one extra row to save the streak.</p>
+    <p style="font-size:13.5px;line-height:1.6;color:var(--ink2);margin:14px 0 0">Letters can repeat — if a word has two of the same letter, you'll need both. The keyboard colours match the tiles — use them to plan your next guess, and don't burn guesses on letters already greyed out.<br><br>Every puzzle starts with one letter already showing in its right spot — build from there. Tap any box to type in it, crossword-style; the starting letter and revealed hints are locked, so they can't be typed over or erased.<br><br>Finished the daily? Keep going — practice is unlimited. The first practice puzzle is free; each extra puzzle after that starts with a short video.<br><br><b style="color:var(--ink)">Hint:</b> reveals one letter in its correct spot (marked with a dot). First hint of the day is free.<br><b style="color:var(--ink)">Second chance:</b> run out of guesses and you'll be offered one extra row to save the streak.</p>
     <div class="sheet-actions"><button class="btn primary" data-close="helpModal">Got it — play</button></div>
   </div>
 </div>
@@ -378,9 +384,13 @@
   var state = {
     mode:"daily", // daily | practice
     answer: dailyWord,
-    row:0, col:0,
+    row:0,
     guesses:[], // array of {word, result:[]}
-    current:"",
+    // daily-five-cursor-v5: the active row is five boxes with a cursor,
+    // crossword-style. boxes[] holds typed letters only; given/hinted
+    // letters live in hintedPositions and their boxes are locked.
+    boxes:["","","","",""],
+    cursor:0, // box that takes the next typed letter (0-4); 5 = row full
     over:false, won:false,
     maxRows:6,
     hintsFree:1, hintsUsed:0,
@@ -426,30 +436,78 @@
     renderCurrent();
     updateGuessPill();
   }
+  // ---------- Active-row input model (daily-five-cursor-v5) ----------
+  // The active row works like a crossword: tap any box to put the cursor
+  // there, type to fill that box, and the cursor steps to the next box.
+  // Given and hinted letters are locked — the cursor skips their boxes and
+  // typing/backspace can never change them. boxes[] holds typed letters
+  // only; a locked box shows its letter from hintedPositions.
+  function isLocked(c){ return state.hintedPositions[c] !== undefined; }
+  function nextEditable(from){ for(var c=from;c<5;c++){ if(!isLocked(c)) return c; } return 5; }
+  function prevEditable(from){ for(var c=from;c>=0;c--){ if(!isLocked(c)) return c; } return -1; }
+  function rowGuessString(){
+    var s = "";
+    for(var c=0;c<5;c++) s += state.boxes[c] || state.hintedPositions[c] || "";
+    return s;
+  }
+  function deriveCursor(){
+    for(var c=0;c<5;c++){ if(!isLocked(c) && !state.boxes[c]) return c; }
+    return 5;
+  }
+  function freshRow(){
+    state.boxes = ["","","","",""];
+    state.cursor = nextEditable(0);
+  }
+  // Restore bridge for pre-v5 saves, whose rows were a state.current
+  // string: fold the typed letters into boxes[] (a letter typed on a
+  // locked box gives way to the locked letter), drop the legacy fields,
+  // and make sure the cursor sits on an editable box.
+  function ensureRowModel(){
+    if(typeof state.current === "string"){
+      // A legacy field is present (restored save or stash): it wins over
+      // any boxes[] already on state, which may just be the fresh literal.
+      var b = ["","","","",""];
+      for(var c=0;c<5;c++) b[c] = isLocked(c) ? "" : (state.current[c] || "");
+      state.boxes = b;
+    } else if(!Array.isArray(state.boxes) || state.boxes.length!==5){
+      state.boxes = ["","","","",""];
+    } else {
+      for(var c2=0;c2<5;c2++){ if(isLocked(c2)) state.boxes[c2] = ""; }
+    }
+    if("current" in state) delete state.current;
+    if("col" in state) delete state.col;
+    if(typeof state.cursor !== "number" || state.cursor<0 || state.cursor>5 || (state.cursor<5 && isLocked(state.cursor))){
+      state.cursor = deriveCursor();
+    }
+  }
   function renderCurrent(){
-    // daily-five-input-fix-v2: only the active row's tiles are tappable
+    // daily-five-cursor-v5: all five tiles of the active row are tappable,
+    // and exactly one box shows the cursor.
     for(var r2=0;r2<state.maxRows;r2++){
       for(var c2=0;c2<5;c2++){
         var t2 = document.getElementById("tile-"+r2+"-"+c2);
-        if(t2) t2.classList.toggle("tappable", r2===state.row && !state.over);
+        if(!t2) continue;
+        t2.classList.toggle("tappable", r2===state.row && !state.over);
+        t2.classList.remove("cursor");
       }
     }
     if(state.over) return;
     for(var c=0;c<5;c++){
       var tile = document.getElementById("tile-"+state.row+"-"+c);
       if(!tile) return;
-      var ch = state.current[c] || "";
-      // hinted position: show letter faintly if current empty and hinted
-      if(!ch && state.hintedPositions[c] !== undefined){
+      tile.classList.toggle("cursor", c===state.cursor);
+      if(isLocked(c)){
         tile.textContent = state.hintedPositions[c];
         tile.classList.add("hinted");
+        tile.classList.remove("filled");
         tile.style.opacity = ".55";
       } else {
+        var ch = state.boxes[c] || "";
         tile.textContent = ch;
         tile.style.opacity = "";
-        if(state.hintedPositions[c] !== undefined && ch === state.hintedPositions[c]) tile.classList.add("hinted"); else tile.classList.remove("hinted");
+        tile.classList.remove("hinted");
+        tile.classList.toggle("filled", !!ch);
       }
-      tile.classList.toggle("filled", !!ch);
     }
   }
   function updateGuessPill(){
@@ -512,18 +570,24 @@
     var b = e.target.closest("[data-key]"); if(!b) return;
     handleKey(b.dataset.key);
   });
-  // daily-five-input-fix-v2: tapping a tile in the active row truncates the
-  // entry back to that box so the player can retype from there. Hinted letters
-  // are untouched — renderCurrent() re-displays them from hintedPositions.
+  // daily-five-cursor-v5: tapping any tile in the active row moves the
+  // cursor to that box (empty or filled) so the player can type into it.
+  // A locked box (given/hinted letter) can't hold the cursor — the tap
+  // lands on the next editable box, or the previous one at the row's end.
   boardEl.addEventListener("click", function(e){
     var t = e.target.closest ? e.target.closest(".tile") : null;
     if(!t || !t.id) return;
     if(state.over || state.animating) return;
     var parts = t.id.split("-"); // tile-<row>-<col>
     var r = +parts[1], c = +parts[2];
-    if(r !== state.row || c >= state.col) return;
-    state.current = state.current.slice(0, c);
-    state.col = c;
+    if(r !== state.row) return;
+    if(isLocked(c)){
+      var n = nextEditable(c+1);
+      if(n<5) state.cursor = n;
+      else { var p = prevEditable(c-1); state.cursor = p>=0 ? p : 5; }
+    } else {
+      state.cursor = c;
+    }
     renderCurrent();
   });
   document.addEventListener("keydown", function(e){
@@ -549,14 +613,30 @@
     applyKey(k);
   }
   function applyKey(k){
+    if(k==="ENTER"){ submitGuess(); return; }
     if(k==="BACKSPACE"){
-      if(state.col>0){ state.col--; state.current = state.current.slice(0,-1); renderCurrent(); }
+      // daily-five-cursor-v5: if the cursor box holds a typed letter, clear
+      // it and stay put; otherwise clear the previous editable box and move
+      // the cursor back to it. Locked (given/hinted) letters never clear.
+      var cur = state.cursor;
+      if(cur<5 && !isLocked(cur) && state.boxes[cur]){
+        state.boxes[cur] = "";
+      } else {
+        var p = prevEditable(Math.min(cur,5)-1);
+        if(p>=0){ state.boxes[p] = ""; state.cursor = p; }
+      }
+      renderCurrent();
       return;
     }
-    if(k==="ENTER"){ submitGuess(); return; }
-    if(state.col<5){
-      state.current += k; state.col++; renderCurrent();
-    }
+    // daily-five-cursor-v5: a letter lands in the cursor box (overwriting
+    // whatever was typed there) and the cursor steps to the next editable
+    // box, skipping locked ones and stopping at the end of the row.
+    if(state.cursor>=5) return;
+    if(isLocked(state.cursor)) state.cursor = nextEditable(state.cursor);
+    if(state.cursor>=5) return;
+    state.boxes[state.cursor] = k;
+    state.cursor = nextEditable(state.cursor+1);
+    renderCurrent();
   }
   function drainKeyQueue(){
     if(state.over){ keyQueue.length = 0; return; }
@@ -575,7 +655,9 @@
   }
 
   function submitGuess(){
-    var guess = state.current.toUpperCase();
+    // daily-five-cursor-v5: the guess is the five boxes in order; locked
+    // (given/hinted) letters count as filled.
+    var guess = rowGuessString();
     if(guess.length<5){ shakeRow(); toast("Not enough letters", true); return; }
     if(!VALID[guess]){ shakeRow(); toast("Not in word list", true); return; }
     var result = evaluate(guess, state.answer);
@@ -587,6 +669,7 @@
         var tile = document.getElementById("tile-"+state.row+"-"+c);
         tile.textContent = guess[c]; tile.style.opacity="";
         tile.classList.remove("hinted");
+        tile.classList.remove("cursor");
         setTimeout(function(){ tile.classList.add("reveal"); tile.classList.add(result[c]); }, c*110);
       })(c);
     }
@@ -610,7 +693,7 @@
       } else if(state.row >= state.maxRows-1){
         finishGame(false);
       } else {
-        state.row++; state.col=0; state.current="";
+        state.row++; freshRow();
         // carry hinted positions? hints are per-answer, keep them visible on new row
         renderCurrent(); updateGuessPill();
         if(guess.split("").every(function(ch,i){ return result[i]==="absent"; })) toast("No letters matched — rethink it");
@@ -741,6 +824,10 @@
     for(var i=0;i<5;i++){ if(!known[i] && state.hintedPositions[i]===undefined){ pos=i; break; } }
     if(pos===-1){ toast("You already know every letter's spot"); return; }
     state.hintedPositions[pos] = state.answer[pos];
+    // daily-five-cursor-v5: the revealed letter locks its box — a typed
+    // letter there gives way to it, and the cursor steps off the box.
+    state.boxes[pos] = "";
+    if(state.cursor===pos){ var n = nextEditable(pos+1); state.cursor = n<5 ? n : deriveCursor(); }
     state.hintsUsed++;
     renderCurrent();
     toast("Letter " + (pos+1) + " is " + state.answer[pos]);
@@ -756,7 +843,7 @@
     state.secondUsed = true;
     state.over = false; state.won = false;
     state.maxRows = 7;
-    state.row = 6; state.col = 0; state.current = "";
+    state.row = 6; state.boxes = ["","","","",""]; state.cursor = nextEditable(0);
     document.getElementById("secondBtn").style.display="none";
     document.getElementById("shareBtn").style.display="none";
     buildBoard(); updateGuessPill();
@@ -784,6 +871,7 @@
     state.stats = stats; state.hintsFree = hintsFree; state.hintsUsed = hintsUsed; state.dailyDone = dailyDone;
     state.animating = false;
     keyState = s.keyState || {};
+    ensureRowModel(); // daily-five-cursor-v5: stashes saved by older builds convert too
     keyQueue.length = 0;
     refreshGameUI();
   }
@@ -817,8 +905,9 @@
     state.mode="daily"; state.answer=dailyWord; resetGame();
   }
   function resetGame(){
-    state.row=0; state.col=0; state.current=""; state.guesses=[]; state.over=false; state.won=false; state.maxRows=6; state.secondUsed=false; state.hintedPositions={}; state.animating=false;
+    state.row=0; state.boxes=["","","","",""]; state.cursor=0; state.guesses=[]; state.over=false; state.won=false; state.maxRows=6; state.secondUsed=false; state.hintedPositions={}; state.animating=false;
     seedGivenLetter(); // daily-five-given-letter-v3: every fresh puzzle starts with one letter showing
+    state.cursor = nextEditable(0); // daily-five-cursor-v5: cursor starts on the first editable box
     keyQueue.length = 0; // daily-five-input-fix-v2: a fresh puzzle inherits no buffered keys
     keyState = {};
     document.getElementById("secondBtn").style.display="none";
@@ -973,6 +1062,7 @@
 
   // ---------- Init ----------
   initGivenLetter(); // daily-five-given-letter-v3: settle the given letter before first paint
+  ensureRowModel(); // daily-five-cursor-v5: fold any pre-v5 saved row into the boxes model
   buildBoard(); buildKeyboard(); updateClue(); updateModePill(); updateStatsUI(); updateGuessPill();
   teachingInit(); // daily-five-teaching-v3: brand-new players get the How to play overlay once
 })();
@@ -980,6 +1070,18 @@
 
 <script>
 if ("serviceWorker" in navigator) {
+  // daily-five-cursor-v5: when a new service worker takes over (sw.js calls
+  // skipWaiting + clients.claim), reload once so the player lands on the
+  // newest version on the next open — no manual double-refresh. The flag
+  // guards against reload loops, and a first-ever install (no previous
+  // controller) doesn't trigger a reload.
+  var hadController = !!navigator.serviceWorker.controller;
+  var swReloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    if (!hadController || swReloaded) return;
+    swReloaded = true;
+    window.location.reload();
+  });
   window.addEventListener("load", function () {
     navigator.serviceWorker.register("sw.js").catch(function () {});
   });

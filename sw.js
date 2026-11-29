@@ -1,4 +1,4 @@
-// cargaran-daily-five-v4 — minimal app-shell service worker (cache-first).
+// cargaran-daily-five-v5 — minimal app-shell service worker (cache-first).
 // v2: mobile keyboard layout fix (daily-five-mobile-keyboard-fix-v1) — cache bump so phones drop the old shell.
 // v3: input fixes (daily-five-input-fix-v2) — buffered keys during tile flip + tappable active-row tiles.
 // v4: first-time teaching (daily-five-teaching-v3) — auto-shown How to play, one-time coach note —
@@ -6,7 +6,10 @@
 //     with a labelled clue bar (daily-five-clues-v3).
 // v4 also: unlimited practice chain (daily-five-practice-chain-v4) — first practice entry free,
 //     each new practice word deals only after the rewarded video; CITY answer replaced by COMET.
-const CACHE = 'cargaran-daily-five-v4';
+// v5: crossword-style cursor input (daily-five-cursor-v5) — tap any box in the active row to
+//     type into it. Updates take over immediately: skipWaiting on install + clients.claim on
+//     activate (below), and the page reloads itself once when the new worker takes control.
+const CACHE = 'cargaran-daily-five-v5';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-512-maskable.png'];
 
 self.addEventListener('install', (event) => {
